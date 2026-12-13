@@ -5915,7 +5915,7 @@
           if (state.exam.isComposing) return;
           const prev = state.exam.essayPrevValues[gIdx] || '';
           const cur = ta.value;
-          if (cur.length - prev.length > 15) {
+          if (cur.length - prev.length > 5) {
             ta.value = prev;
             recordViolation('Blocked bulk text insertion (possible paste/auto-fill) in essay answer.');
             return;
