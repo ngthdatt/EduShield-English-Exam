@@ -138,6 +138,60 @@
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
 
+    /* Independent Scroll Panes for Reading & Cloze Test (Section 2 & 3) */
+    .exam-scroll-pane {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    }
+    .exam-scroll-pane::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .exam-scroll-pane::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+    }
+    .exam-scroll-pane::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    .exam-scroll-pane::-webkit-scrollbar-thumb:hover {
+      background: rgba(71, 85, 105, 0.7);
+      background-clip: content-box;
+    }
+
+    .exam-split-pane-height {
+      max-height: 36vh;
+    }
+    .exam-split-pane-height.mobile-expanded {
+      max-height: 58vh;
+    }
+    .exam-questions-pane-height {
+      max-height: 50vh;
+    }
+    @media (min-width: 768px) {
+      .exam-split-pane-height,
+      .exam-split-pane-height.mobile-expanded,
+      .exam-questions-pane-height {
+        height: calc(100vh - 15.5rem);
+        min-height: 430px;
+        max-height: 760px;
+      }
+    }
+
+    @keyframes clozeHighlightPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+      35% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.38); }
+    }
+    .cloze-focus-ring {
+      animation: clozeHighlightPulse 1.15s ease-out;
+    }
+
     @media print {
       .no-print { display: none !important; }
       .print-break-avoid { break-inside: avoid; }
@@ -282,19 +336,35 @@
     </div>
   </div>
 
-  <!-- Student Detail Log Modal inside Statistics Tab -->
-  <div id="stats-student-modal" class="hidden fixed inset-0 z-[98] bg-[#1B4332]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeStatsStudentModal()">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+  <!-- Student Detail Log & Full Answer Review Modal inside Statistics Tab -->
+  <div id="stats-student-modal" class="hidden fixed inset-0 z-[98] bg-[#1B4332]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print" onclick="if(event.target===this) closeStatsStudentModal()">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="bg-[#1B4332] px-5 py-4 text-white flex items-center justify-between gap-3">
-        <div>
-          <h3 id="stats-stu-modal-name" class="text-base font-extrabold">Chi tiết bài làm thí sinh</h3>
-          <p id="stats-stu-modal-meta" class="text-xs text-slate-300"></p>
+        <div class="min-w-0">
+          <h3 id="stats-stu-modal-name" class="text-base sm:text-lg font-extrabold truncate">Chi tiết bài làm thí sinh</h3>
+          <p id="stats-stu-modal-meta" class="text-xs text-slate-300 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeStatsStudentModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+        <button type="button" onclick="closeStatsStudentModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="stats-stu-modal-body" class="p-5 overflow-y-auto space-y-4 text-xs"></div>
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" id="stats-modal-tab-answers" onclick="switchStatsStudentModalTab('answers')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#1B4332] text-white transition">
+            <i class="fa-solid fa-list-check mr-1"></i> Điểm Section &amp; Bài làm chi tiết
+          </button>
+          <button type="button" id="stats-modal-tab-logs" onclick="switchStatsStudentModalTab('logs')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-shield-halved mr-1"></i> Nhật ký giám sát (<span id="stats-modal-log-count">0</span>)
+          </button>
+        </div>
+        <div id="stats-modal-filter-bar" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <button type="button" data-filter="all" onclick="filterStatsStudentAnswers('all')" class="stats-ans-filter px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Tất cả</button>
+          <button type="button" data-filter="correct" onclick="filterStatsStudentAnswers('correct')" class="stats-ans-filter px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50">Đúng</button>
+          <button type="button" data-filter="wrong" onclick="filterStatsStudentAnswers('wrong')" class="stats-ans-filter px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-rose-700 hover:bg-rose-50">Sai</button>
+          <button type="button" data-filter="blank" onclick="filterStatsStudentAnswers('blank')" class="stats-ans-filter px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">Bỏ trống</button>
+        </div>
+      </div>
+      <div id="stats-stu-modal-body" class="p-5 overflow-y-auto space-y-5 text-xs bg-slate-50/40 flex-1"></div>
     </div>
   </div>
 
@@ -998,7 +1068,7 @@
     <!-- Persistent Footer on Setup View -->
     <footer class="bg-white/85 backdrop-blur-md border-t border-indigo-100 py-4 px-4 text-center mt-auto no-print">
       <p class="text-xs font-bold text-slate-600">
-        © 2026 EduShield English Exam. Designed & Developed by <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Lai Vung 2 High School</span>. All Rights Reserved.
+        © 2026 EduShield English Exam designed &amp; developed by <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Lai Vung 2 High School</span>.
       </p>
     </footer>
   </div>
@@ -1047,18 +1117,24 @@
     </header>
 
     <!-- Exam Main Content -->
-    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div id="exam-main-grid" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- Left/Center: Section Tabs + Passage + Questions -->
-      <div class="lg:col-span-9 space-y-4">
+      <div id="exam-workspace-col" class="lg:col-span-9 xl:col-span-10 space-y-4">
         <!-- Colorful Section Switcher Cards -->
         <div id="exam-section-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
-        <!-- Active Section Header & Passage -->
+        <!-- Active Section Header -->
         <div id="exam-section-banner" class="rounded-3xl p-4 sm:p-5 text-white shadow-md"></div>
-        <div id="exam-passage-box" class="hidden bg-sky-50 rounded-3xl shadow-sm border-2 border-sky-200 p-5 sm:p-6 space-y-3"></div>
 
-        <!-- Questions List -->
-        <div id="exam-questions-container" class="space-y-4"></div>
+        <!-- Split-Scroll Wrapper (Dual independent scroll for Sections with Passage, e.g. Sec 2 & Sec 3) -->
+        <div id="exam-content-split-wrapper" class="space-y-4">
+          <div id="exam-passage-box" class="hidden"></div>
+
+          <div id="exam-questions-pane" class="space-y-4">
+            <div id="exam-questions-pane-header" class="hidden"></div>
+            <div id="exam-questions-container" class="space-y-4"></div>
+          </div>
+        </div>
 
         <!-- Prev / Next Section Navigation -->
         <div class="flex items-center justify-between gap-3 pt-2">
@@ -1072,7 +1148,7 @@
       </div>
 
       <!-- Right Sidebar: Question Navigator (Desktop) -->
-      <aside class="hidden lg:block lg:col-span-3 sticky top-24 space-y-4">
+      <aside class="hidden lg:block lg:col-span-3 xl:col-span-2 sticky top-24 space-y-4">
         <div class="bg-sky-50/95 rounded-3xl shadow-sm border border-sky-200 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-black uppercase tracking-wide text-slate-700">Question Palette</h3>
@@ -1106,7 +1182,7 @@
     <!-- Persistent Footer on Active Exam View -->
     <footer class="bg-white/85 backdrop-blur-md border-t border-indigo-100 py-3 px-4 text-center mt-auto no-print">
       <p class="text-[11px] sm:text-xs font-bold text-slate-600">
-        Website được phát triển và quản lý bởi <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Trường THPT Lai Vung 2</span>
+        © 2026 EduShield English Exam designed &amp; developed by <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Lai Vung 2 High School</span>.
       </p>
     </footer>
   </div>
@@ -1217,7 +1293,7 @@
       <!-- Persistent Footer on Result View -->
       <footer class="py-4 px-4 text-center">
         <p class="text-xs font-bold text-slate-600">
-          Website được phát triển và quản lý bởi <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Trường THPT Lai Vung 2</span>
+          © 2026 EduShield English Exam designed &amp; developed by <span class="text-indigo-700 font-extrabold">Nguyễn Thành Đạt - Lai Vung 2 High School</span>.
         </p>
       </footer>
     </div>
@@ -1738,6 +1814,9 @@
         preparedSections: [],
         flatQuestions: [],
         activeSectionIdx: 0,
+        lastRenderedSectionIdx: -1,
+        readingFontSize: 15,
+        passageExpandedMobile: false,
         answers: {},
         flagged: {},
         essayPrevValues: {},
@@ -2015,7 +2094,7 @@
       } else if (strictCase && !strictPeriod) {
         el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>chữ cái viết HOA/thường</strong> (không bắt buộc dấu chấm cuối câu, hệ thống tự bỏ dấu cách thừa).';
       } else if (!strictCase && strictPeriod) {
-        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>dấu chấm (.) ở cuối câu</strong> (không phân biệt chữ HOA/thường, hệ thống tự bỏ dấu cách thừa).';
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>dấu chấm (.) ở cuối câu</strong>.';
       } else {
         el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím đúng chính tả và khoảng cách giữa các từ (đề này <strong>không phân biệt chữ HOA/thường và không bắt buộc dấu chấm cuối câu</strong>).';
       }
@@ -3099,6 +3178,7 @@
           finishReason: msg.finishReason || prev.finishReason,
           submittedAt: msg.submittedAt || prev.submittedAt,
           sectionBreakdown: msg.sectionBreakdown || prev.sectionBreakdown || [],
+          detailedAnswers: Array.isArray(msg.detailedAnswers) ? msg.detailedAnswers : (prev.detailedAnswers || []),
           logs: msg.logs || prev.logs || [],
           updatedAt: getTimeString()
         };
@@ -3927,31 +4007,251 @@
       });
     }
 
+    let currentStatsModalStudent = null;
+    let currentStatsModalTab = 'answers';
+    let currentStatsModalFilter = 'all';
+
+    function switchStatsStudentModalTab(tab) {
+      currentStatsModalTab = tab === 'logs' ? 'logs' : 'answers';
+      const isAns = currentStatsModalTab === 'answers';
+      const tabAnsBtn = document.getElementById('stats-modal-tab-answers');
+      const tabLogBtn = document.getElementById('stats-modal-tab-logs');
+      const filterBar = document.getElementById('stats-modal-filter-bar');
+
+      if (tabAnsBtn) {
+        tabAnsBtn.className = isAns
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#1B4332] text-white transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      }
+      if (tabLogBtn) {
+        tabLogBtn.className = !isAns
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#1B4332] text-white transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      }
+      if (filterBar) filterBar.classList.toggle('hidden', !isAns);
+
+      const paneAns = document.getElementById('stats-stu-pane-answers');
+      const paneLogs = document.getElementById('stats-stu-pane-logs');
+      if (paneAns) paneAns.classList.toggle('hidden', !isAns);
+      if (paneLogs) paneLogs.classList.toggle('hidden', isAns);
+    }
+
+    function filterStatsStudentAnswers(filterType) {
+      currentStatsModalFilter = filterType || 'all';
+      document.querySelectorAll('.stats-ans-filter').forEach(btn => {
+        const active = btn.dataset.filter === currentStatsModalFilter;
+        btn.className = active
+          ? 'stats-ans-filter px-2.5 py-1 rounded-lg bg-indigo-600 text-white'
+          : 'stats-ans-filter px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100';
+      });
+      renderStatsStudentDetailedAnswers(currentStatsModalStudent, currentStatsModalFilter);
+    }
+
+    function renderStatsStudentDetailedAnswers(stu, filterType) {
+      const container = document.getElementById('stats-stu-detailed-list');
+      if (!container) return;
+
+      if (!stu || !Array.isArray(stu.detailedAnswers) || !stu.detailedAnswers.length) {
+        container.innerHTML = `
+          <div class="p-5 rounded-2xl bg-white border border-dashed border-slate-300 text-slate-500 text-center">
+            Chưa có dữ liệu bài làm chi tiết của thí sinh này (áp dụng cho bài nộp từ phiên bản có lưu chi tiết câu trả lời).
+          </div>
+        `;
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      let shownCount = 0;
+
+      const sectionsHtml = stu.detailedAnswers.map((sec, sIdx) => {
+        const filteredItems = (sec.items || []).filter(item => {
+          const isBlank = item.type === 'mcq'
+            ? (item.studentAnswer === null || item.studentAnswer === undefined)
+            : !String(item.studentAnswer || '').trim();
+          if (filterType === 'correct') return Boolean(item.isCorrect);
+          if (filterType === 'wrong') return !item.isCorrect && !isBlank;
+          if (filterType === 'blank') return isBlank;
+          return true;
+        });
+
+        if (!filteredItems.length) return '';
+        shownCount += filteredItems.length;
+        const th = getSectionTheme(sIdx);
+
+        const itemsHtml = filteredItems.map(item => {
+          const isBlank = item.type === 'mcq'
+            ? (item.studentAnswer === null || item.studentAnswer === undefined)
+            : !String(item.studentAnswer || '').trim();
+          const isRight = Boolean(item.isCorrect);
+
+          const statusBadge = isRight
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">+${Number(item.earned || 0).toFixed(2)} đ • Đúng</span>`
+            : isBlank
+              ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold shrink-0">0.00 đ • Bỏ trống</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold shrink-0">0.00 đ • Sai</span>`;
+
+          const qTag = item.blankNum ? `Cloze (${item.blankNum})` : `Câu ${(item.globalIdx || 0) + 1}`;
+          let promptHtml = '';
+          if (item.type === 'essay') {
+            const p = getEssayDisplayParts({ requirement: item.requirement, prompt: item.prompt });
+            promptHtml = `
+              <div><span class="mr-1.5 px-2 py-0.5 rounded text-[10px] font-black ${th.qBadge}">SEC ${sIdx + 1} • ${qTag}</span>${escapeHTML(p.requirement)}</div>
+              ${p.sentence ? `<div class="mt-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-semibold">${escapeHTML(p.sentence)}</div>` : ''}
+            `;
+          } else {
+            promptHtml = `<span class="mr-1.5 px-2 py-0.5 rounded text-[10px] font-black ${th.qBadge}">SEC ${sIdx + 1} • ${qTag}</span>${escapeHTML(item.prompt || '')}`;
+          }
+
+          let answerBlockHtml = '';
+          if (item.type === 'mcq') {
+            answerBlockHtml = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2">
+                ${(item.options || []).map((opt, oIdx) => {
+                  const isStuPick = item.studentAnswer === oIdx;
+                  const isKey = item.correctIdx === oIdx;
+                  let cls = 'bg-slate-50 border-slate-200 text-slate-700';
+                  let tag = '';
+                  if (isKey && isStuPick) {
+                    cls = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
+                    tag = '<span class="ml-auto text-[10px] font-black text-emerald-700">✓ HS chọn đúng</span>';
+                  } else if (isKey) {
+                    cls = 'bg-emerald-50/80 border-emerald-300 text-emerald-900 font-semibold';
+                    tag = '<span class="ml-auto text-[10px] font-black text-emerald-700">Đáp án đúng</span>';
+                  } else if (isStuPick) {
+                    cls = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
+                    tag = '<span class="ml-auto text-[10px] font-black text-rose-700">✗ HS chọn</span>';
+                  }
+                  return `
+                    <div class="px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 ${cls}">
+                      <span class="font-black">${letters[oIdx] || (oIdx + 1)}.</span>
+                      <span>${escapeHTML(opt)}</span>
+                      ${tag}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          } else {
+            const keyDisplay = String(item.answerKey || '').split('|').join('  HOẶC  ');
+            answerBlockHtml = `
+              <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-xl border ${isRight ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-300'}">
+                  <div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Bài làm của học sinh</div>
+                  <div class="font-bold ${isBlank ? 'italic text-slate-400 font-normal' : (isRight ? 'text-emerald-900' : 'text-rose-800')}">
+                    ${isBlank ? '(Chưa trả lời)' : escapeHTML(String(item.studentAnswer))}
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-xl border bg-emerald-50/70 border-emerald-200">
+                  <div class="text-[10px] font-extrabold uppercase text-emerald-700 mb-0.5">Đáp án chuẩn</div>
+                  <div class="font-bold text-emerald-950">${escapeHTML(keyDisplay || '---')}</div>
+                </div>
+              </div>
+              ${item.essayHint ? `<div class="mt-1.5 text-[11px] font-semibold text-amber-800"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escapeHTML(item.essayHint)}</div>` : ''}
+            `;
+          }
+
+          return `
+            <div class="p-3.5 rounded-2xl bg-white border ${isRight ? 'border-emerald-200' : 'border-rose-200'} shadow-sm space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs sm:text-sm font-bold text-slate-900 flex-1">${promptHtml}</div>
+                ${statusBadge}
+              </div>
+              ${answerBlockHtml}
+              ${item.explanation ? `<div class="mt-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i><strong>Giải thích:</strong> ${escapeHTML(item.explanation)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border ${th.softBox}">
+              <span class="text-xs font-black text-slate-900">SECTION ${sIdx + 1}: ${escapeHTML(sec.title)}</span>
+              <span class="text-xs font-extrabold ${th.accentText}">${sec.correct}/${sec.total} đúng • ${Number(sec.earned || 0).toFixed(2)}/${Number(sec.max || 0).toFixed(2)} đ</span>
+            </div>
+            <div class="space-y-2">${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = shownCount > 0
+        ? sectionsHtml
+        : '<div class="p-5 rounded-2xl bg-white border border-slate-200 text-slate-500 text-center">Không có câu hỏi nào khớp với bộ lọc đang chọn.</div>';
+    }
+
     function openStatsStudentModal(sessionId, stuIdx) {
       const sess = readSessionArchive().find(s => s.sessionId === sessionId);
       if (!sess || !sess.students || !sess.students[stuIdx]) return;
       const stu = sess.students[stuIdx];
-      document.getElementById('stats-stu-modal-name').textContent = `${stu.name} — Lớp ${stu.className}`;
-      document.getElementById('stats-stu-modal-meta').textContent = `Điểm: ${typeof stu.score10 === 'number' ? stu.score10.toFixed(2) : '---'}/10 • Trạng thái: ${stu.status} • Vi phạm: ${stu.violations || 0}`;
+      currentStatsModalStudent = stu;
 
-      const body = document.getElementById('stats-stu-modal-body');
-      const secHtml = (stu.sectionBreakdown || []).length
-        ? `<div class="grid grid-cols-2 gap-2">${stu.sectionBreakdown.map(sb => `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="font-extrabold text-slate-800">${escapeHTML(sb.title)}</div>
-              <div class="text-slate-600 mt-1">Đúng: <strong>${sb.correct}/${sb.total}</strong> • Điểm: <strong class="text-indigo-700">${Number(sb.earned || 0).toFixed(2)}/${Number(sb.max || 0).toFixed(2)}</strong></div>
-            </div>
-          `).join('')}</div>`
-        : '<div class="text-slate-400 italic">Chưa có chi tiết từng Section.</div>';
+      const rawPtsMeta = (typeof stu.earnedPoints === 'number' && typeof stu.maxPoints === 'number')
+        ? ` (${stu.earnedPoints.toFixed(2)}/${stu.maxPoints.toFixed(2)} đ)`
+        : '';
+      const correctMeta = (stu.correct !== undefined && stu.total !== undefined)
+        ? ` • Đúng: ${stu.correct}/${stu.total} câu`
+        : '';
+
+      document.getElementById('stats-stu-modal-name').textContent = `${stu.name} — Lớp ${stu.className}`;
+      document.getElementById('stats-stu-modal-meta').textContent =
+        `Điểm: ${typeof stu.score10 === 'number' ? stu.score10.toFixed(2) : '---'}/10${rawPtsMeta}${correctMeta} • Trạng thái: ${stu.status} • Vi phạm: ${stu.violations || 0}`;
+
+      const logCountEl = document.getElementById('stats-modal-log-count');
+      if (logCountEl) logCountEl.textContent = String((stu.logs || []).length);
+
+      const secList = (stu.sectionBreakdown || []).length
+        ? stu.sectionBreakdown
+        : (stu.detailedAnswers || []);
+      const secGridCols = secList.length === 3
+        ? 'grid-cols-1 sm:grid-cols-3'
+        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+
+      const secHtml = secList.length
+        ? `<div class="grid ${secGridCols} gap-3">${secList.map((sb, idx) => {
+            const pct = sb.total > 0 ? Math.round((sb.correct / sb.total) * 100) : 0;
+            const th = getSectionTheme(idx);
+            return `
+              <div class="p-3.5 rounded-2xl border ${th.softBox} bg-white shadow-sm space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${th.badgeActive}">SECTION ${idx + 1}</span>
+                  <span class="text-xs font-black ${th.accentText}">${pct}%</span>
+                </div>
+                <div class="font-extrabold text-slate-900 truncate" title="${escapeHTML(sb.title)}">${escapeHTML(sb.title)}</div>
+                <div class="flex items-center justify-between font-bold">
+                  <span class="text-slate-600">${sb.correct}/${sb.total} câu đúng</span>
+                  <span class="font-mono font-black ${th.accentText}">${Number(sb.earned || 0).toFixed(2)}/${Number(sb.max || 0).toFixed(2)} đ</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full rounded-full ${th.bar}" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}</div>`
+        : '<div class="p-4 rounded-2xl bg-white border border-dashed border-slate-300 text-slate-400 italic text-center">Chưa có chi tiết từng Section.</div>';
 
       const logsHtml = (stu.logs || []).length
-        ? stu.logs.map(l => `<div class="px-2.5 py-1 rounded bg-slate-50 font-mono text-[11px] ${l.level === 'error' ? 'text-rose-700 bg-[#FAF6EE]' : 'text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
-        : '<div class="text-slate-400 italic">Không có nhật ký giám sát.</div>';
+        ? stu.logs.map(l => `<div class="px-3 py-2 rounded-xl border font-mono text-[11px] ${l.level === 'error' ? 'text-rose-700 bg-[#FAF6EE] border-rose-200 font-bold' : 'text-slate-600 bg-white border-slate-200'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
+        : '<div class="p-4 rounded-2xl bg-white border border-slate-200 text-slate-400 italic text-center">Không có nhật ký giám sát.</div>';
 
+      const body = document.getElementById('stats-stu-modal-body');
       body.innerHTML = `
-        <div class="space-y-2"><div class="font-extrabold text-slate-800">Kết quả theo từng Section:</div>${secHtml}</div>
-        <div class="space-y-1.5"><div class="font-extrabold text-slate-800">Nhật ký chống gian lận:</div><div class="space-y-1 max-h-56 overflow-y-auto">${logsHtml}</div></div>
+        <div id="stats-stu-pane-answers" class="space-y-5">
+          <div class="space-y-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Điểm chi tiết từng Section</div>
+            ${secHtml}
+          </div>
+          <div class="space-y-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Bài làm chi tiết của học sinh</div>
+            <div id="stats-stu-detailed-list" class="space-y-4"></div>
+          </div>
+        </div>
+        <div id="stats-stu-pane-logs" class="hidden space-y-2">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Nhật ký chống gian lận</div>
+          <div class="space-y-1.5">${logsHtml}</div>
+        </div>
       `;
+
+      filterStatsStudentAnswers('all');
+      switchStatsStudentModalTab('answers');
       document.getElementById('stats-student-modal').classList.remove('hidden');
     }
 
@@ -4009,7 +4309,7 @@
               s.status === 'LOCKED_CHEAT' ? 'Vi phạm quy chế' : 'Hoàn thành'
             ]);
           });
-          shareRows.push([], ['Website được phát triển và quản lý bởi Nguyễn Thành Đạt - Trường THPT Lai Vung 2']);
+          shareRows.push([], ['© 2026 EduShield English Exam designed & developed by Nguyễn Thành Đạt - Lai Vung 2 High School.']);
           const wsShare = XLSX.utils.aoa_to_sheet(shareRows);
           wsShare['!cols'] = [{ wch: 7 }, { wch: 26 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 20 }];
           XLSX.utils.book_append_sheet(wb, wsShare, 'KetQua_GuiHocSinh');
@@ -4020,7 +4320,7 @@
 
         const overviewRows = [
           ['BÁO CÁO THỐNG KÊ KẾT QUẢ KIỂM TRA — EDUSHIELD ENGLISH EXAM'],
-          ['Phát triển bởi: Nguyễn Thành Đạt - Trường THPT Lai Vung 2'],
+          ['© 2026 EduShield English Exam designed & developed by Nguyễn Thành Đạt - Lai Vung 2 High School.'],
           [],
           ['Thông tin ca thi', 'Giá trị'],
           ['Mã ca thi', sess.sessionId],
@@ -4175,7 +4475,7 @@
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
-    <div class="foot">Website được phát triển và quản lý bởi Nguyễn Thành Đạt - Trường THPT Lai Vung 2</div>
+    <div class="foot">© 2026 EduShield English Exam designed &amp; developed by Nguyễn Thành Đạt - Lai Vung 2 High School.</div>
   </div>
 </body>
 </html>`;
@@ -4788,7 +5088,7 @@
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
         <head><meta charset='utf-8'><title>EduShield Sample Exam</title></head>
         <body style="font-family: Times New Roman, serif; font-size: 13pt; line-height: 1.5;">
-          <h2>SECTION 1: MCQs</h2>
+          <h2>SECTION 1: Multiple Choice Questions</h2>
           <p>1. By the time we arrived, the concert _______.</p>
           <p>A. started &nbsp;&nbsp; B. has started &nbsp;&nbsp; *C. had started &nbsp;&nbsp; D. was starting</p>
           <p>2. If she _______ harder, she would have passed the exam.</p>
@@ -4899,7 +5199,7 @@
       const buckets = [
         {
           id: 'sec_mcqs',
-          title: '1. MCQs',
+          title: '1. Multiple Choice Questions',
           shortTag: 'Grammar & Vocab',
           icon: 'fa-list-check',
           isCloze: false,
@@ -5492,6 +5792,8 @@
       const durationMs = state.config.durationMinutes * 60 * 1000;
       state.exam.active = true;
       state.exam.activeSectionIdx = 0;
+      state.exam.lastRenderedSectionIdx = -1;
+      state.exam.passageExpandedMobile = false;
       state.exam.answers = {};
       state.exam.flagged = {};
       state.exam.essayPrevValues = {};
@@ -5521,6 +5823,8 @@
         if (typeof state.exam.answers[k] === 'string') state.exam.essayPrevValues[k] = state.exam.answers[k];
       });
       state.exam.activeSectionIdx = Math.min(draft.activeSectionIdx || 0, state.exam.preparedSections.length - 1);
+      state.exam.lastRenderedSectionIdx = -1;
+      state.exam.passageExpandedMobile = false;
       state.exam.violations = 0;
       state.exam.logs = Array.isArray(draft.logs) ? draft.logs : [];
       state.exam.startedTimestamp = teacherStartedAt || draft.startedTimestamp || Date.now();
@@ -5625,12 +5929,42 @@
       return typeof ans === 'string' && ans.trim().length > 0;
     }
 
+    function adjustReadingFontSize(delta) {
+      const next = Math.max(13, Math.min(20, (state.exam.readingFontSize || 15) + delta));
+      state.exam.readingFontSize = next;
+      const body = document.getElementById('exam-passage-scroll-body');
+      const label = document.getElementById('exam-passage-font-label');
+      if (body) body.style.fontSize = `${next}px`;
+      if (label) label.textContent = `${next}px`;
+    }
+
+    function toggleMobilePassageExpand() {
+      state.exam.passageExpandedMobile = !state.exam.passageExpandedMobile;
+      const body = document.getElementById('exam-passage-scroll-body');
+      const btn = document.getElementById('btn-toggle-passage-height');
+      if (body) body.classList.toggle('mobile-expanded', state.exam.passageExpandedMobile);
+      if (btn) {
+        btn.innerHTML = state.exam.passageExpandedMobile
+          ? '<i class="fa-solid fa-compress"></i> Compact'
+          : '<i class="fa-solid fa-expand"></i> Expand';
+      }
+    }
+
     function renderExamWorkspace() {
       const sections = state.exam.preparedSections;
       const sIdx = state.exam.activeSectionIdx;
       const sec = sections[sIdx];
       if (!sec) return;
       const th = getSectionTheme(sIdx);
+      const hasPassage = Boolean(sec.passage && sec.passage.trim());
+
+      // Preserve independent scroll positions when re-rendering within the same section
+      const isSameSection = state.exam.lastRenderedSectionIdx === sIdx;
+      const prevPassageBody = document.getElementById('exam-passage-scroll-body');
+      const prevQuestionsBody = document.getElementById('exam-questions-container');
+      const savedPassageScroll = isSameSection && prevPassageBody ? prevPassageBody.scrollTop : 0;
+      const savedQuestionsScroll = isSameSection && prevQuestionsBody ? prevQuestionsBody.scrollTop : 0;
+      state.exam.lastRenderedSectionIdx = sIdx;
 
       // 1. Section Switcher Tabs (Distinct color per section, NO shuffle mode shown)
       const tabsEl = document.getElementById('exam-section-tabs');
@@ -5662,16 +5996,26 @@
       bannerEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase">SECTION ${sIdx + 1} OF ${sections.length}</span>
-          <span class="text-xs font-bold text-white/90">${sec.questions.length} Questions</span>
+          <span class="text-xs font-bold text-white/90">
+            ${sec.questions.length} Questions${hasPassage ? ' • Split-Scroll Reading Mode' : ''}
+          </span>
         </div>
         <h3 class="text-lg sm:text-xl font-black mt-1.5">${escapeHTML(sec.title)}</h3>
         <p class="text-xs sm:text-sm text-white/90 mt-1 leading-relaxed">${escapeHTML(sec.instruction || '')}</p>
       `;
 
-      // 3. Passage Box (Reading / Cloze)
+      // 3. Configure Split-Scroll Layout (Section 2 Reading, Section 3 Cloze, or any section with a passage)
+      const splitWrapper = document.getElementById('exam-content-split-wrapper');
       const passEl = document.getElementById('exam-passage-box');
-      if (sec.passage && sec.passage.trim()) {
-        passEl.className = `${th.passageBg} rounded-3xl shadow-sm border-2 ${th.passageBorder} p-5 sm:p-6 space-y-3`;
+      const qPane = document.getElementById('exam-questions-pane');
+      const qPaneHeader = document.getElementById('exam-questions-pane-header');
+      const qContainer = document.getElementById('exam-questions-container');
+      const secDoneCnt = sec.questions.filter(q => isQuestionAnswered(q)).length;
+
+      if (hasPassage) {
+        splitWrapper.className = 'grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch';
+        passEl.className = `md:col-span-6 ${th.passageBg} rounded-3xl shadow-sm border-2 ${th.passageBorder} flex flex-col overflow-hidden`;
+
         let renderedPassage = escapeHTML(sec.passage);
         if (sec.isCloze) {
           renderedPassage = renderedPassage.replace(/\((\d+)\)\s*_{3,}/g, (match, num) => {
@@ -5681,29 +6025,64 @@
             return `<button type="button" onclick="scrollToClozeQuestion(${bNum})" class="inline-flex items-center px-2.5 py-0.5 mx-0.5 rounded-lg font-mono text-xs font-extrabold border transition ${isAns ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'}">(${bNum}) ${isAns ? String.fromCharCode(65 + state.exam.answers[qFound.globalIdx]) : '______'}</button>`;
           });
         }
+
+        const fontSize = state.exam.readingFontSize || 15;
         passEl.innerHTML = `
-          <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wide ${th.accentText}">
-            <i class="fa-solid ${sec.isCloze ? 'fa-puzzle-piece' : 'fa-book-open'}"></i>
-            <span>${sec.isCloze ? 'Cloze Passage (Click any blank to jump)' : 'Reading Passage'}</span>
+          <div class="px-4 py-3 ${th.headerBg} border-b ${th.passageBorder} flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wide ${th.accentText}">
+              <i class="fa-solid ${sec.isCloze ? 'fa-puzzle-piece' : 'fa-book-open'}"></i>
+              <span>${sec.isCloze ? 'Cloze Passage (Click blanks)' : 'Reading Passage'}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex items-center rounded-xl bg-white/90 border border-slate-200 p-0.5 shadow-sm">
+                <button type="button" onclick="adjustReadingFontSize(-1)" class="px-2 py-0.5 rounded-lg hover:bg-slate-100 text-[11px] font-black text-slate-700" title="Decrease font size">A-</button>
+                <span id="exam-passage-font-label" class="px-1.5 text-[10px] font-mono font-bold text-slate-500">${fontSize}px</span>
+                <button type="button" onclick="adjustReadingFontSize(1)" class="px-2 py-0.5 rounded-lg hover:bg-slate-100 text-[11px] font-black text-slate-700" title="Increase font size">A+</button>
+              </div>
+              <button type="button" id="btn-toggle-passage-height" onclick="toggleMobilePassageExpand()" class="md:hidden px-2.5 py-1 rounded-xl bg-white/90 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                ${state.exam.passageExpandedMobile ? '<i class="fa-solid fa-compress"></i> Compact' : '<i class="fa-solid fa-expand"></i> Expand'}
+              </button>
+            </div>
           </div>
-          <div class="text-sm sm:text-[15px] text-slate-800 leading-relaxed whitespace-pre-line font-medium">${renderedPassage}</div>
+          <div id="exam-passage-scroll-body" class="exam-scroll-pane exam-split-pane-height ${state.exam.passageExpandedMobile ? 'mobile-expanded' : ''} p-4 sm:p-5 text-slate-800 leading-relaxed whitespace-pre-line font-medium bg-white/60" style="font-size: ${fontSize}px;">
+            ${renderedPassage}
+          </div>
         `;
+
+        qPane.className = `md:col-span-6 ${th.contentBg} rounded-3xl shadow-sm border-2 ${th.contentBorder} flex flex-col overflow-hidden`;
+        qPaneHeader.className = `px-4 py-3 ${th.headerBg} border-b ${th.contentBorder} flex items-center justify-between gap-2 shrink-0`;
+        qPaneHeader.innerHTML = `
+          <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wide ${th.accentText}">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Questions (${sec.questions.length})</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline text-[11px] font-semibold text-slate-500"><i class="fa-solid fa-arrows-up-down mr-1"></i>Scroll independently</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${th.badgeActive}">${secDoneCnt}/${sec.questions.length} Done</span>
+          </div>
+        `;
+        qContainer.className = 'exam-scroll-pane exam-questions-pane-height p-3.5 sm:p-4 space-y-3.5';
       } else {
-        passEl.classList.add('hidden');
+        splitWrapper.className = 'space-y-4';
+        passEl.className = 'hidden';
         passEl.innerHTML = '';
+        qPane.className = 'space-y-4';
+        qPaneHeader.className = 'hidden';
+        qPaneHeader.innerHTML = '';
+        qContainer.className = 'space-y-4';
       }
 
       // 4. Questions List
-      const qContainer = document.getElementById('exam-questions-container');
       qContainer.innerHTML = sec.questions.map(q => {
         const gIdx = q.globalIdx;
         const ans = state.exam.answers[gIdx];
         const flagged = Boolean(state.exam.flagged[gIdx]);
         const anchorId = q.blankNum ? `cloze-q-${q.blankNum}` : `exam-q-${gIdx}`;
+        const optGridClass = (sec.isCloze || hasPassage) ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
 
         if (q.type === 'mcq') {
           return `
-            <div id="${anchorId}" data-global-q="${gIdx}" class="${th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3.5 transition">
+            <div id="${anchorId}" data-global-q="${gIdx}" class="${hasPassage ? 'bg-white' : th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3.5 transition">
               <div class="flex items-start justify-between gap-3">
                 <div class="text-sm sm:text-[15px] font-bold text-slate-900 leading-relaxed">
                   <span class="inline-flex items-center px-2.5 py-0.5 mr-2 rounded-lg text-xs font-black ${th.qBadge}">
@@ -5715,14 +6094,14 @@
                   <i class="fa-solid fa-flag"></i>
                 </button>
               </div>
-              <div class="grid grid-cols-1 ${sec.isCloze ? '' : 'sm:grid-cols-2'} gap-2.5">
+              <div class="grid ${optGridClass} gap-2.5">
                 ${(q.options || []).map((opt, oIdx) => {
                   const selected = ans === oIdx;
                   return `
                     <button
                       type="button"
                       onclick="selectMcqAnswer(${gIdx}, ${oIdx})"
-                      class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ${selected ? th.optSelected : `border-white/90 bg-white/75 ${th.optHover}`}"
+                      class="w-full text-left p-3 sm:p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ${selected ? th.optSelected : `border-slate-200/80 bg-slate-50/70 ${th.optHover}`}"
                     >
                       <span class="w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 ${selected ? th.optBadgeSelected : 'bg-white border border-slate-300 text-slate-700'}">${String.fromCharCode(65 + oIdx)}</span>
                       <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug pt-0.5">${escapeHTML(opt)}</span>
@@ -5735,11 +6114,10 @@
         }
 
         // Essay / Sentence Transformation: 2-line layout (Line 1: Requirement, Line 2: Original Sentence)
-        // No "Type directly / Capital Start / Ends with (.)" badges shown
         const parts = getEssayDisplayParts(q);
         const curText = typeof ans === 'string' ? ans : '';
         return `
-          <div id="${anchorId}" data-global-q="${gIdx}" class="${th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3 transition">
+          <div id="${anchorId}" data-global-q="${gIdx}" class="${hasPassage ? 'bg-white' : th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3 transition">
             <div class="flex items-start justify-between gap-3">
               <div class="flex-1 space-y-2">
                 <!-- Line 1: Requirement -->
@@ -5774,6 +6152,11 @@
         `;
       }).join('');
 
+      // Restore scroll positions when answering/flagging inside the same section
+      const nextPassageBody = document.getElementById('exam-passage-scroll-body');
+      if (nextPassageBody) nextPassageBody.scrollTop = savedPassageScroll;
+      if (qContainer) qContainer.scrollTop = savedQuestionsScroll;
+
       document.getElementById('btn-prev-section').disabled = sIdx === 0;
       document.getElementById('btn-prev-section').classList.toggle('opacity-40', sIdx === 0);
       document.getElementById('btn-next-section').disabled = sIdx === sections.length - 1;
@@ -5783,8 +6166,26 @@
       renderExamNav();
     }
 
+    function scrollElementInsideQuestionsPane(el) {
+      if (!el) return;
+      const qContainer = document.getElementById('exam-questions-container');
+      const isScrollablePane = qContainer && qContainer.classList.contains('exam-scroll-pane');
+      if (isScrollablePane) {
+        const containerRect = qContainer.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const targetTop = qContainer.scrollTop + (elRect.top - containerRect.top) - 16;
+        qContainer.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      el.classList.remove('cloze-focus-ring');
+      void el.offsetWidth;
+      el.classList.add('cloze-focus-ring');
+    }
+
     function selectExamSection(idx) {
       state.exam.activeSectionIdx = Math.max(0, Math.min(idx, state.exam.preparedSections.length - 1));
+      state.exam.passageExpandedMobile = false;
       saveExamDraft({ inProgress: true, lockedByCheat: false });
       renderExamWorkspace();
       sendStudentLiveProgressUpdate();
@@ -5797,7 +6198,7 @@
 
     function scrollToClozeQuestion(blankNum) {
       const el = document.getElementById(`cloze-q-${blankNum}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      scrollElementInsideQuestionsPane(el);
     }
 
     function selectMcqAnswer(gIdx, optIdx) {
@@ -5819,11 +6220,12 @@
       closeMobileNavDrawer();
       if (q.sectionIdx !== state.exam.activeSectionIdx) {
         state.exam.activeSectionIdx = q.sectionIdx;
+        state.exam.passageExpandedMobile = false;
         renderExamWorkspace();
       }
       setTimeout(() => {
         const el = document.querySelector(`[data-global-q="${gIdx}"]`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollElementInsideQuestionsPane(el);
       }, 60);
     }
 
@@ -6196,11 +6598,14 @@
       let correct = 0;
       const total = state.exam.flatQuestions.length;
 
-      const sectionBreakdown = state.exam.preparedSections.map(sec => {
+      const detailedAnswers = [];
+
+      const sectionBreakdown = state.exam.preparedSections.map((sec, secIdx) => {
         let sEarned = 0;
         let sMax = 0;
         let sCorrect = 0;
-        sec.questions.forEach(q => {
+        const secItems = [];
+        sec.questions.forEach((q, qIdx) => {
           const pts = Number(q.points) || 0.5;
           sMax += pts;
           maxPoints += pts;
@@ -6212,6 +6617,36 @@
             sCorrect += 1;
             correct += 1;
           }
+          let essayHint = '';
+          if (q.type !== 'mcq' && !ok && typeof ans === 'string' && ans.trim()) {
+            essayHint = diagnoseEssayMismatch(ans, q.answerKey);
+          }
+          secItems.push({
+            globalIdx: q.globalIdx,
+            orderInSec: qIdx + 1,
+            blankNum: q.blankNum || null,
+            type: q.type,
+            requirement: q.requirement || '',
+            prompt: q.prompt || '',
+            options: q.type === 'mcq' ? (q.options || []) : null,
+            studentAnswer: ans !== undefined ? ans : null,
+            correctIdx: q.type === 'mcq' ? q.correctIdx : null,
+            answerKey: q.type !== 'mcq' ? (q.answerKey || '') : null,
+            isCorrect: ok,
+            points: pts,
+            earned: ok ? pts : 0,
+            essayHint,
+            explanation: q.explanation || ''
+          });
+        });
+        detailedAnswers.push({
+          sectionIdx: secIdx,
+          title: sec.title,
+          correct: sCorrect,
+          total: sec.questions.length,
+          earned: sEarned,
+          max: sMax,
+          items: secItems
         });
         return {
           title: sec.title,
@@ -6256,6 +6691,7 @@
           finishReason: reason,
           submittedAt,
           sectionBreakdown,
+          detailedAnswers,
           logs: logsSnapshot
         };
         const isLiveConnected = Boolean(
@@ -6281,6 +6717,7 @@
           finishReason: reason,
           submittedAt,
           sectionBreakdown,
+          detailedAnswers,
           logs: logsSnapshot,
           updatedAt: submittedAt
         });
@@ -6297,6 +6734,7 @@
         timeSpentSec,
         submittedAt,
         sectionBreakdown,
+        detailedAnswers,
         logs: logsSnapshot
       };
       state.exam.lastResult = resultObj;
