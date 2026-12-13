@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <title>EduShield English Exam — published by Nguyễn Thành Đạt LVg2</title>
-
+  <title>EduShield English Exam — by Nguyễn Thành Đạt LVg2</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,7 +57,7 @@
   <style>
     html, body {
       font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
-      background: radial-gradient(circle at 12% 10%, #e0e7ff 0%, #f8fafc 38%, #ecfeff 72%, #fdf4ff 100%);
+      background: radial-gradient(circle at 12% 10%, #e8f1eb 0%, #f7f6f0 42%, #eef4ee 75%, #f9f5eb 100%);
       background-attachment: fixed;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
@@ -66,13 +66,13 @@
     }
 
     .glass-card {
-      background: rgba(255, 255, 255, 0.90);
+      background: rgba(248, 250, 246, 0.94);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
     }
 
     .hero-mesh {
-      background: linear-gradient(125deg, #312e81 0%, #4f46e5 38%, #7c3aed 70%, #0284c7 100%);
+      background: linear-gradient(125deg, #1B4332 0%, #2D6A4F 42%, #7F2424 78%, #9B2C2C 100%);
       background-size: 200% 200%;
       animation: meshShift 12s ease infinite;
     }
@@ -128,6 +128,16 @@
       animation: pulseWarn 1s ease-in-out infinite;
     }
 
+    /* Dedicated neutral canvas when Teacher Config tab is active (prevents card/background color collision) */
+    body.teacher-view-active {
+      background: linear-gradient(180deg, #e2e9e2 0%, #eaeee7 50%, #e1e8e0 100%) !important;
+      background-attachment: fixed !important;
+    }
+
+    .teacher-surface {
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
     @media print {
       .no-print { display: none !important; }
       .print-break-avoid { break-inside: avoid; }
@@ -141,9 +151,9 @@
   <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none no-print"></div>
 
   <!-- Custom Confirm Modal (Never uses native alert/confirm) -->
-  <div id="confirm-modal" class="hidden fixed inset-0 z-[110] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[110] bg-[#1B4332]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
-      <div id="confirm-modal-header" class="px-5 py-4 bg-indigo-600 text-white flex items-center gap-3">
+      <div id="confirm-modal-header" class="px-5 py-4 bg-[#9B2C2C] text-white flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-base shrink-0">
           <i id="confirm-modal-icon" class="fa-solid fa-circle-question"></i>
         </div>
@@ -155,7 +165,7 @@
           <button type="button" id="confirm-modal-cancel" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
             Cancel
           </button>
-          <button type="button" id="confirm-modal-ok" onclick="executeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+          <button type="button" id="confirm-modal-ok" onclick="executeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
             Confirm
           </button>
         </div>
@@ -164,9 +174,9 @@
   </div>
 
   <!-- Student Violation Warning Overlay (100% English for Students) -->
-  <div id="violation-modal" class="hidden fixed inset-0 z-[105] bg-rose-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div id="violation-modal" class="hidden fixed inset-0 z-[105] bg-[#3B2320]/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl shadow-2xl border-2 border-rose-400 max-w-md w-full overflow-hidden">
-      <div class="bg-gradient-to-r from-rose-600 to-red-600 px-5 py-4 text-white flex items-center gap-3">
+      <div class="bg-gradient-to-r from-[#9B2C2C] to-red-600 px-5 py-4 text-white flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl shrink-0">
           <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
@@ -177,10 +187,10 @@
       </div>
       <div class="p-5 space-y-3">
         <p id="violation-modal-reason" class="text-sm font-semibold text-slate-800 leading-relaxed"></p>
-        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 leading-relaxed">
+        <div class="p-3 rounded-xl bg-[#FAF6EE] border border-rose-200 text-xs text-rose-900 leading-relaxed">
           <strong>Warning:</strong> Please stay in fullscreen mode, disable all chat bubbles (Messenger/Zalo) or mini-chat overlays, and do not switch tabs. Exceeding the maximum limit will automatically lock your exam!
         </div>
-        <button type="button" onclick="dismissViolationModal()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow transition">
+        <button type="button" onclick="dismissViolationModal()" class="w-full py-3 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-sm shadow transition">
           I Understand — Return to Fullscreen Exam
         </button>
       </div>
@@ -188,11 +198,11 @@
   </div>
 
   <!-- Big Projector QR Code Modal for Classroom Scanning -->
-  <div id="qr-zoom-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeQrZoomModal()">
+  <div id="qr-zoom-modal" class="hidden fixed inset-0 z-[100] bg-[#1B4332]/80 backdrop-blur-md flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeQrZoomModal()">
     <div class="bg-white rounded-3xl shadow-2xl border border-indigo-200 max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
       <div class="flex items-center justify-between gap-2">
         <div class="text-left">
-          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold uppercase">Quét mã QR vào phòng chờ</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#E6EFE8] text-indigo-800 text-[11px] font-extrabold uppercase">Quét mã QR vào phòng chờ</span>
           <h3 id="qr-zoom-title" class="text-lg font-black text-slate-900 mt-1">Phòng thi trực tiếp</h3>
         </div>
         <button type="button" onclick="closeQrZoomModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
@@ -204,10 +214,10 @@
       </div>
       <div class="space-y-1.5">
         <div class="text-xs font-bold text-slate-500">Hoặc truy cập đường link ngắn gọn:</div>
-        <div id="qr-zoom-link-text" class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 font-mono text-xs sm:text-sm font-extrabold text-indigo-800 break-all"></div>
+        <div id="qr-zoom-link-text" class="px-3.5 py-2 rounded-xl bg-[#F3F7F4] border border-indigo-200 font-mono text-xs sm:text-sm font-extrabold text-indigo-800 break-all"></div>
       </div>
       <div class="flex items-center justify-center gap-2.5">
-        <button type="button" onclick="copyTeacherShortLink()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+        <button type="button" onclick="copyTeacherShortLink()" class="px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-xs shadow transition flex items-center gap-1.5">
           <i class="fa-regular fa-copy"></i> Sao chép Link ngắn
         </button>
         <button type="button" onclick="downloadTeacherQrImage()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
@@ -218,9 +228,9 @@
   </div>
 
   <!-- Word (.docx) Smart Import Modal -->
-  <div id="word-import-modal" class="hidden fixed inset-0 z-[99] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+  <div id="word-import-modal" class="hidden fixed inset-0 z-[99] bg-[#1B4332]/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="bg-gradient-to-r from-indigo-700 to-sky-600 px-6 py-4 text-white flex items-center justify-between gap-3">
+      <div class="bg-gradient-to-r from-[#1B4332] to-sky-600 px-6 py-4 text-white flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg shrink-0">
             <i class="fa-solid fa-file-word"></i>
@@ -249,9 +259,9 @@
           </div>
         </div>
 
-        <label class="block border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+        <label class="block border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-[#F3F7F4]/60 rounded-2xl p-6 text-center cursor-pointer transition">
           <input type="file" id="word-file-input" accept=".docx,.txt" onchange="handleWordFileUpload(event)" class="hidden" />
-          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 mx-auto flex items-center justify-center text-2xl mb-2">
+          <div class="w-12 h-12 rounded-2xl bg-[#E6EFE8] text-indigo-600 mx-auto flex items-center justify-center text-2xl mb-2">
             <i class="fa-solid fa-cloud-arrow-up"></i>
           </div>
           <div class="text-sm font-extrabold text-slate-800">Nhấn để chọn file Word (.docx) từ máy tính</div>
@@ -273,9 +283,9 @@
   </div>
 
   <!-- Student Detail Log Modal inside Statistics Tab -->
-  <div id="stats-student-modal" class="hidden fixed inset-0 z-[98] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeStatsStudentModal()">
+  <div id="stats-student-modal" class="hidden fixed inset-0 z-[98] bg-[#1B4332]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeStatsStudentModal()">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="bg-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+      <div class="bg-[#1B4332] px-5 py-4 text-white flex items-center justify-between gap-3">
         <div>
           <h3 id="stats-stu-modal-name" class="text-base font-extrabold">Chi tiết bài làm thí sinh</h3>
           <p id="stats-stu-modal-meta" class="text-xs text-slate-300"></p>
@@ -289,9 +299,9 @@
   </div>
 
   <!-- Live Student Progress & Anti-Cheat Detail Modal (Teacher Live Monitoring) -->
-  <div id="live-student-detail-modal" class="hidden fixed inset-0 z-[98] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeLiveStudentDetailModal()">
+  <div id="live-student-detail-modal" class="hidden fixed inset-0 z-[98] bg-[#1B4332]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeLiveStudentDetailModal()">
     <div class="bg-white rounded-3xl shadow-2xl border border-indigo-200 max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden">
-      <div class="bg-gradient-to-r from-indigo-700 via-violet-700 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+      <div class="bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-[#1B4332] px-5 py-4 text-white flex items-center justify-between gap-3">
         <div>
           <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase">Giám sát trực tiếp</span>
           <h3 id="live-stu-modal-name" class="text-base font-extrabold mt-0.5">Chi tiết tiến độ &amp; giám sát</h3>
@@ -306,7 +316,7 @@
   </div>
 
   <!-- Mobile Exam Question Drawer -->
-  <div id="mobile-nav-drawer" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-end md:hidden no-print" onclick="if(event.target===this) closeMobileNavDrawer()">
+  <div id="mobile-nav-drawer" class="hidden fixed inset-0 z-[95] bg-[#1B4332]/60 backdrop-blur-sm flex items-end md:hidden no-print" onclick="if(event.target===this) closeMobileNavDrawer()">
     <div class="bg-white rounded-t-3xl w-full max-h-[75vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
         <div>
@@ -320,7 +330,7 @@
       <div class="p-4 overflow-y-auto space-y-4 safe-pb">
         <div id="mobile-nav-grid" class="grid grid-cols-5 gap-2"></div>
         <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 pt-2 border-t border-slate-100">
-          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> Answered</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#9B2C2C] inline-block"></span> Answered</span>
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Flagged</span>
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> Unanswered</span>
         </div>
@@ -337,7 +347,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-3 space-y-2.5">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-sky-500 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-500/30 ring-2 ring-white shrink-0">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1B4332] via-[#2D6A4F] to-sky-500 text-white flex items-center justify-center text-lg shadow-lg shadow-indigo-500/30 ring-2 ring-white shrink-0">
               <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div class="min-w-0">
@@ -345,7 +355,7 @@
                 EduShield English Exam
               </h1>
               <p class="text-[11px] sm:text-xs font-bold text-slate-500 whitespace-nowrap overflow-x-auto no-scrollbar leading-tight mt-0.5">
-                published by Nguyễn Thành Đạt LVg2
+                by Nguyễn Thành Đạt LVg2
               </p>
             </div>
           </div>
@@ -361,7 +371,7 @@
           <button type="button" id="tab-btn-student" onclick="switchSetupTab('student')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25">
             <i class="fa-solid fa-user-graduate"></i> Học sinh dự thi
           </button>
-          <button type="button" id="tab-btn-teacher" onclick="switchSetupTab('teacher')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">
+          <button type="button" id="tab-btn-teacher" onclick="switchSetupTab('teacher')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-[#F3F7F4] text-indigo-800 border border-indigo-200 hover:bg-[#DCE9DF]">
             <i class="fa-solid fa-sliders"></i> Giáo viên cấu hình đề
           </button>
           <button type="button" id="tab-btn-stats" onclick="switchSetupTab('stats')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">
@@ -379,18 +389,18 @@
       <section id="setup-tab-student" class="max-w-3xl mx-auto space-y-5">
 
         <!-- Live Connection Status Bar (Visible when joining via ?r= or #r= link) -->
-        <div id="student-live-sync-banner" class="hidden rounded-2xl bg-white border-2 border-indigo-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+        <div id="student-live-sync-banner" class="hidden rounded-2xl bg-sky-50 border-2 border-sky-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 text-xs font-bold text-slate-700">
             <span id="student-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
             <span id="student-sync-text">Connecting to teacher's live exam room...</span>
           </div>
-          <button type="button" onclick="retryStudentRoomConnection()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[11px] transition flex items-center gap-1.5">
+          <button type="button" onclick="retryStudentRoomConnection()" class="px-3 py-1.5 rounded-xl bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-extrabold text-[11px] transition flex items-center gap-1.5">
             <i class="fa-solid fa-rotate"></i> Retry
           </button>
         </div>
 
         <!-- 1A. Student Registration / Entry Card -->
-        <div id="student-entry-card" class="glass-card rounded-3xl shadow-xl border border-white/80 overflow-hidden">
+        <div id="student-entry-card" class="glass-card rounded-3xl shadow-xl border border-sky-200/90 overflow-hidden">
           <div class="hero-mesh px-6 py-6 text-white space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="student-mode-badge" class="px-3 py-1 rounded-full bg-white/20 backdrop-blur text-[11px] font-extrabold uppercase tracking-wider">
@@ -433,26 +443,24 @@
               type="button"
               id="btn-start-exam"
               onclick="handleStudentEntry()"
-              class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-600 hover:from-indigo-700 hover:via-violet-700 hover:to-sky-700 text-white font-black text-sm sm:text-base shadow-xl shadow-indigo-600/30 transition active:scale-[0.99] card-lift flex items-center justify-center gap-2.5"
+              class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-sky-600 hover:from-[#143326] hover:via-[#244F3C] hover:to-sky-700 text-white font-black text-sm sm:text-base shadow-xl shadow-indigo-600/30 transition active:scale-[0.99] card-lift flex items-center justify-center gap-2.5"
             >
               <i class="fa-solid fa-rocket"></i>
               <span id="btn-start-exam-text">Start Practice Exam (Fullscreen)</span>
             </button>
 
             <!-- Anti-Cheat Rules: 100% Vietnamese, 5 Rules Only (Rules 6 & 7 Removed) -->
-            <div class="rounded-2xl bg-gradient-to-br from-rose-50 via-pink-50/70 to-amber-50/60 border-2 border-rose-200/80 p-4 sm:p-5 space-y-2.5">
+            <div class="rounded-2xl bg-gradient-to-br from-[#FAF6EE] via-[#F6EFE2]/80 to-amber-50/60 border-2 border-rose-200/80 p-4 sm:p-5 space-y-2.5">
               <h3 class="text-xs sm:text-sm font-black uppercase tracking-wide text-rose-800 flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-rose-600 text-white inline-flex items-center justify-center text-xs shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-[#9B2C2C] text-white inline-flex items-center justify-center text-xs shadow-sm">
                   <i class="fa-solid fa-shield-halved"></i>
                 </span>
-                Nội quy phòng thi &amp; Hướng dẫn chống gian lận
+                Nội quy phòng thi
               </h3>
               <ol class="text-xs sm:text-[13px] text-rose-950/90 space-y-2 list-decimal pl-5 leading-relaxed font-medium">
                 <li>Nhập đầy đủ <strong>Họ và tên</strong> cùng <strong>Lớp</strong> để vào phòng chờ, <strong>tắt toàn bộ ứng dụng chạy ngầm</strong>. Khi giáo viên đã bấm <em>Bắt đầu tính giờ</em>, hệ thống sẽ tự động khóa, không nhận thí sinh vào muộn.</li>
                 <li><strong>Không chuyển tab trình duyệt, không rời khỏi cửa sổ làm bài, không thoát chế độ toàn màn hình</strong> và tuyệt đối không bật <strong>bong bóng chat (Messenger, Zalo), cửa sổ mini-chat hoặc chia đôi màn hình</strong> trong suốt thời gian làm bài.</li>
-                <li><strong>Chặn hoàn toàn Sao chép (Copy), Dán (Paste), Chuột phải và các phím tắt cấm.</strong> Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và đặc biệt chú ý <strong>chữ cái viết HOA/thường cùng dấu chấm (.) ở cuối câu</strong>.</li>
-                <li><strong>Hỗ trợ bàn phím điện thoại thông minh:</strong> Khi thí sinh mở bàn phím ảo trên điện thoại/máy tính bảng để gõ câu trả lời tự luận sẽ hoàn toàn an toàn và không bị hệ thống tính lỗi vi phạm.</li>
-                <li><strong>Tự động lưu bài tức thời:</strong> Mọi đáp án thí sinh đã chọn hoặc đã gõ đều được tự động sao lưu liên tục trên thiết bị để tránh mất bài khi mạng yếu hoặc sự cố mất điện.</li>
+                <li id="student-essay-rule-item">Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và đặc biệt chú ý <strong>chữ cái viết HOA/thường cùng dấu chấm (.) ở cuối câu</strong>.</li>
               </ol>
             </div>
           </div>
@@ -460,7 +468,7 @@
 
         <!-- 1B. Student Waiting Lobby Card -->
         <div id="student-lobby-card" class="hidden glass-card rounded-3xl shadow-xl border-2 border-amber-300 overflow-hidden">
-          <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-6 py-5 text-white flex items-center justify-between gap-3">
+          <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-[#9B2C2C] px-6 py-5 text-white flex items-center justify-between gap-3">
             <div>
               <span class="px-2.5 py-0.5 rounded-full bg-white/25 text-[11px] font-extrabold uppercase">Waiting Lobby</span>
               <h2 class="text-xl font-black mt-1">You Are in the Exam Waiting Room</h2>
@@ -485,7 +493,7 @@
 
         <!-- 1C. Student Blocked / Late Entry / Locked Recovery Card -->
         <div id="student-blocked-card" class="hidden glass-card rounded-3xl shadow-xl border-2 border-rose-300 overflow-hidden">
-          <div class="bg-gradient-to-r from-rose-600 to-red-700 px-6 py-5 text-white flex items-center gap-3">
+          <div class="bg-gradient-to-r from-[#9B2C2C] to-red-700 px-6 py-5 text-white flex items-center gap-3">
             <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shrink-0">
               <i class="fa-solid fa-lock"></i>
             </div>
@@ -504,7 +512,7 @@
               </div>
               <div class="flex flex-col sm:flex-row gap-2">
                 <input type="text" id="blocked-unlock-pin-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit PIN..." class="flex-1 px-4 py-2.5 rounded-xl border-2 border-amber-300 font-mono text-center text-base font-black tracking-[0.25em] bg-white focus:border-indigo-500 focus:outline-none" />
-                <button type="button" onclick="submitBlockedRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+                <button type="button" onclick="submitBlockedRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
                   <i class="fa-solid fa-unlock mr-1"></i> Unlock &amp; Resume
                 </button>
               </div>
@@ -517,22 +525,22 @@
            2. TEACHER CONFIGURATION, EXAM LIBRARY & LIVE ROOM SECTION
            ================================================================= -->
       <section id="setup-tab-teacher" class="hidden space-y-5">
-        <!-- Teacher Sub-Navigation -->
-        <div class="glass-card rounded-3xl shadow-sm border border-white/80 p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Teacher Sub-Navigation (Charcoal Slate on Pure White) -->
+        <div class="bg-white teacher-surface rounded-3xl border border-slate-300/90 p-3 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="teacher-subbtn-live" onclick="switchTeacherSubTab('live')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 transition flex items-center gap-1.5">
+            <button type="button" id="teacher-subbtn-live" onclick="switchTeacherSubTab('live')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1B4332] text-white shadow-md transition flex items-center gap-1.5">
               <i class="fa-solid fa-tower-broadcast"></i> Tổ chức ca thi &amp; Kho đề đã lưu
             </button>
-            <button type="button" id="teacher-subbtn-editor" onclick="switchTeacherSubTab('editor')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100/90 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-1.5">
+            <button type="button" id="teacher-subbtn-editor" onclick="switchTeacherSubTab('editor')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
               <i class="fa-solid fa-pen-to-square"></i> Biên soạn đề thi
-              <span id="unsaved-dot" class="hidden w-2 h-2 rounded-full bg-rose-500" title="Có thay đổi chưa lưu"></span>
+              <span id="unsaved-dot" class="hidden w-2 h-2 rounded-full bg-[#A94438]" title="Có thay đổi chưa lưu"></span>
             </button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="createNewExamInLibrary()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
+            <button type="button" onclick="createNewExamInLibrary()" class="px-3.5 py-2 rounded-xl bg-[#244F3C] hover:bg-[#143326] text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
               <i class="fa-solid fa-plus"></i> Tạo đề mới
             </button>
-            <button type="button" onclick="previewAsStudent()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-xs transition flex items-center gap-1.5">
+            <button type="button" onclick="previewAsStudent()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs transition flex items-center gap-1.5">
               <i class="fa-solid fa-eye"></i> Xem thử giao diện HS
             </button>
           </div>
@@ -541,22 +549,22 @@
         <!-- 2A. TEACHER LIVE ROOM & SAVED EXAM LIBRARY -->
         <div id="teacher-sub-live" class="space-y-5">
 
-          <!-- Saved Multi-Exam Library (Use across different classes/periods) -->
-          <div class="glass-card rounded-3xl shadow-sm border border-indigo-100 p-5 space-y-4">
+          <!-- Saved Multi-Exam Library (Indigo on Pure White) -->
+          <div class="bg-white teacher-surface rounded-3xl border-2 border-indigo-200 border-t-4 border-t-indigo-600 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                  <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-sm"><i class="fa-solid fa-folder-open"></i></span>
-                  Kho đề thi đã lưu dùng dần (<span id="library-count-badge">0</span> đề)
+                  <span class="w-8 h-8 rounded-xl bg-[#E6EFE8] text-indigo-700 inline-flex items-center justify-center text-sm"><i class="fa-solid fa-folder-open"></i></span>
+                  Kho đề thi đã lưu (<span id="library-count-badge">0</span> đề)
                 </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Nhấn trực tiếp vào tên đề để nạp cấu hình, hoặc bấm <strong>Khởi chạy thi</strong> để xuất bản ngay Link ngắn &amp; QR riêng cho tiết học đó.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Nhấn trực tiếp vào tên đề để nạp cấu hình, hoặc bấm <strong>Khởi chạy thi</strong> để xuất bản ngay Link ngắn &amp; QR riêng cho lần kiểm tra đó.</p>
               </div>
               <div class="flex items-center gap-2 w-full sm:w-auto">
                 <div class="relative flex-1 sm:w-64">
                   <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                  <input type="search" id="library-search-input" oninput="renderSavedExamLibrary()" placeholder="Tìm tên đề hoặc lớp..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:border-indigo-500 focus:outline-none" />
+                  <input type="search" id="library-search-input" oninput="renderSavedExamLibrary()" placeholder="Tìm tên đề hoặc lớp..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-indigo-200 bg-slate-50 focus:bg-white text-xs font-semibold focus:border-indigo-500 focus:outline-none" />
                 </div>
-                <button type="button" onclick="createNewExamInLibrary()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 transition">
+                <button type="button" onclick="createNewExamInLibrary()" class="px-3 py-2 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-xs shrink-0 transition">
                   <i class="fa-solid fa-plus"></i> Thêm đề
                 </button>
               </div>
@@ -565,39 +573,39 @@
             <div id="teacher-exam-library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
 
-          <!-- Active Exam Settings & Publish Card -->
-          <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <!-- Active Exam Settings & Publish Card (Warm Amber) -->
+          <div class="bg-[#fffdf2] teacher-surface rounded-3xl border-2 border-amber-300 border-t-4 border-t-amber-500 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
               <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Đề đang nạp để tổ chức thi</span>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Đề đang nạp để tổ chức thi</span>
                 <h3 id="live-current-exam-heading" class="text-base sm:text-lg font-black text-slate-900">English Proficiency Test — Grade 11</h3>
               </div>
-              <button type="button" onclick="saveCurrentExamToLibrary(false)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-xs transition flex items-center gap-1.5">
+              <button type="button" onclick="saveCurrentExamToLibrary(false)" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 font-extrabold text-xs transition flex items-center gap-1.5">
                 <i class="fa-solid fa-floppy-disk"></i> Lưu nhanh vào kho
               </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div class="space-y-1">
-                <label class="text-[11px] font-extrabold text-slate-600 uppercase">Tên đề thi</label>
-                <input type="text" id="cfg-title" oninput="updateTeacherConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
+                <label class="text-[11px] font-extrabold text-slate-700 uppercase">Tên đề thi</label>
+                <input type="text" id="cfg-title" oninput="updateTeacherConfigFromInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-amber-500 focus:outline-none" />
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] font-extrabold text-slate-600 uppercase">Lớp / Khối áp dụng</label>
-                <input type="text" id="cfg-class" oninput="updateTeacherConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" placeholder="VD: 10A1, 12A3..." />
+                <label class="text-[11px] font-extrabold text-slate-700 uppercase">Lớp / Khối áp dụng</label>
+                <input type="text" id="cfg-class" oninput="updateTeacherConfigFromInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-amber-500 focus:outline-none" placeholder="VD: 10A1, 12A3..." />
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] font-extrabold text-slate-600 uppercase">Thời gian làm bài (phút)</label>
-                <input type="number" id="cfg-duration" min="1" max="180" oninput="updateTeacherConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
+                <label class="text-[11px] font-extrabold text-slate-700 uppercase">Thời gian làm bài (phút)</label>
+                <input type="number" id="cfg-duration" min="1" max="180" oninput="updateTeacherConfigFromInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-amber-500 focus:outline-none" />
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] font-extrabold text-slate-600 uppercase">Số lần vi phạm tối đa</label>
-                <input type="number" id="cfg-max-violations" min="1" max="10" oninput="updateTeacherConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
+                <label class="text-[11px] font-extrabold text-slate-700 uppercase">Số lần vi phạm tối đa</label>
+                <input type="number" id="cfg-max-violations" min="1" max="10" oninput="updateTeacherConfigFromInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-amber-500 focus:outline-none" />
               </div>
             </div>
 
             <!-- Public HTTPS Domain Override Notice (Shown automatically if running inside Preview/Local File) -->
-            <div id="public-url-warning-box" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-200 p-3.5 space-y-2">
+            <div id="public-url-warning-box" class="hidden rounded-2xl bg-[#FAF6EE] border-2 border-rose-300 p-3.5 space-y-2">
               <div class="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
                 <i class="fa-solid fa-triangle-exclamation"></i> Đang chạy ở chế độ xem trước (Preview) hoặc file nội bộ!
               </div>
@@ -607,57 +615,65 @@
               <input type="text" id="cfg-public-base-url" oninput="refreshActiveRoomLink()" placeholder="VD: https://edushield-lvg2.netlify.app/" class="w-full px-3 py-2 rounded-xl border border-rose-300 bg-white font-mono text-xs text-slate-800" />
             </div>
 
-            <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-slate-700">
-              <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="cfg-lock-review" onchange="updateTeacherConfigFromInputs()" class="rounded text-brand-600" />
+            <div class="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold text-slate-700">
+              <label class="inline-flex items-center gap-2 cursor-pointer px-2.5 py-1.5 rounded-lg bg-white border border-amber-200">
+                <input type="checkbox" id="cfg-lock-review" onchange="updateTeacherConfigFromInputs()" class="rounded text-amber-600" />
                 Nộp sớm chỉ xem tổng điểm cả bài — tự mở chi tiết câu đúng/sai khi hết giờ lớp
               </label>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-[11px] font-bold">
+              <label class="inline-flex items-center gap-2 cursor-pointer px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950">
+                <input type="checkbox" id="cfg-strict-essay-case" onchange="updateTeacherConfigFromInputs()" class="rounded text-amber-600" />
+                Tự luận: Chấm chính xác chữ HOA/thường
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950">
+                <input type="checkbox" id="cfg-strict-essay-period" onchange="updateTeacherConfigFromInputs()" class="rounded text-amber-600" />
+                Tự luận: Bắt buộc dấu chấm (.) cuối câu
+              </label>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-bold">
                 <i class="fa-solid fa-users"></i> Tối đa 100 học sinh / ca thi (chế độ trộn cài đặt riêng theo từng Section)
               </span>
             </div>
 
             <!-- Room Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
-              <button type="button" id="btn-create-room" onclick="teacherCreateLiveRoom()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-amber-200/80">
+              <button type="button" id="btn-create-room" onclick="teacherCreateLiveRoom()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-2">
                 <i class="fa-solid fa-qrcode"></i> Xuất bản ca thi (Link ngắn + QR lớn)
               </button>
               <button type="button" id="btn-start-timer" onclick="teacherStartExamTimer()" disabled class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-2">
                 <i class="fa-solid fa-play"></i> Bắt đầu tính giờ (Khóa vào muộn)
               </button>
-              <button type="button" id="btn-end-room" onclick="teacherEndExamSession()" disabled class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-2">
+              <button type="button" id="btn-end-room" onclick="teacherEndExamSession()" disabled class="px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] disabled:opacity-40 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-2">
                 <i class="fa-solid fa-stop"></i> Kết thúc &amp; Thu bài tất cả
               </button>
             </div>
           </div>
 
-          <!-- Active Room Link, LARGE QR Code & 6-Digit Recovery PIN -->
+          <!-- Active Room Link, LARGE QR Code & 6-Digit Recovery PIN (Emerald + Teal) -->
           <div id="teacher-live-panel" class="hidden space-y-4">
-            <div class="bg-white rounded-3xl shadow-sm border border-brand-200 p-5 space-y-4">
+            <div class="bg-[#f2fcf8] teacher-surface rounded-3xl border-2 border-emerald-300 border-t-4 border-t-emerald-600 p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span id="teacher-room-status-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">PHÒNG CHỜ (WAITING)</span>
-                  <span class="text-xs font-bold text-slate-600">Mã ca thi: <strong id="teacher-room-id-text" class="font-mono text-brand-700">------</strong></span>
-                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 100 HS</span>
+                  <span class="text-xs font-bold text-slate-700">Mã ca thi: <strong id="teacher-room-id-text" class="font-mono text-emerald-800">------</strong></span>
+                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 100 HS</span>
                   <span id="teacher-peer-status" class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-signal"></i> Đang khởi tạo kênh trực tiếp...</span>
                 </div>
-                <div class="flex items-center gap-2 bg-slate-900 text-white px-3.5 py-1.5 rounded-xl font-mono text-sm font-extrabold">
-                  <i class="fa-regular fa-clock text-amber-400"></i>
+                <div class="flex items-center gap-2 bg-[#1B4332] text-white px-3.5 py-1.5 rounded-xl font-mono text-sm font-extrabold">
+                  <i class="fa-regular fa-clock text-emerald-400"></i>
                   <span id="teacher-live-clock">45:00</span>
                 </div>
               </div>
 
               <!-- Large Scannable QR Code (260x260) + Ultra-Short Link -->
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/70 border border-indigo-200 rounded-2xl p-4">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-white border-2 border-emerald-200 rounded-2xl p-4 shadow-sm">
                 <div class="md:col-span-5 lg:col-span-4 flex flex-col items-center gap-2.5">
-                  <div class="bg-white p-3.5 rounded-2xl border-4 border-indigo-600 shadow-lg cursor-pointer hover:scale-[1.02] transition" onclick="openQrZoomModal()" title="Nhấn để phóng to QR lên màn chiếu">
+                  <div class="bg-white p-3.5 rounded-2xl border-4 border-emerald-600 shadow-lg cursor-pointer hover:scale-[1.02] transition" onclick="openQrZoomModal()" title="Nhấn để phóng to QR lên màn chiếu">
                     <div id="teacher-qr-box" class="flex items-center justify-center min-w-[260px] min-h-[260px]"></div>
                   </div>
                   <div class="flex items-center gap-2">
-                    <button type="button" onclick="openQrZoomModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition flex items-center gap-1.5">
+                    <button type="button" onclick="openQrZoomModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm transition flex items-center gap-1.5">
                       <i class="fa-solid fa-magnifying-glass-plus"></i> Phóng to QR trình chiếu
                     </button>
-                    <button type="button" onclick="downloadTeacherQrImage()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-[11px] transition flex items-center gap-1.5">
+                    <button type="button" onclick="downloadTeacherQrImage()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[11px] transition flex items-center gap-1.5">
                       <i class="fa-solid fa-download"></i> Tải QR
                     </button>
                   </div>
@@ -665,41 +681,41 @@
 
                 <div class="md:col-span-7 lg:col-span-8 space-y-3">
                   <div>
-                    <div class="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
-                      <i class="fa-solid fa-link text-indigo-600"></i> Link tham gia phòng chờ siêu ngắn (Chỉ dùng riêng cho 1 lớp / 1 ca thi):
+                    <div class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                      <i class="fa-solid fa-link text-emerald-600"></i> Link tham gia phòng chờ siêu ngắn (Chỉ dùng riêng cho 1 lớp / 1 ca thi):
                     </div>
                     <p class="text-[11px] text-slate-600 mt-0.5">Học sinh quét mã QR lớn bên trái hoặc mở link ngắn bên dưới để vào phòng chờ (tối đa 100 học sinh). Ngay khi thầy/cô bấm <strong>"Bắt đầu tính giờ"</strong>, link này sẽ tự động khóa không nhận thêm thí sinh vào muộn.</p>
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="teacher-short-link" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border-2 border-indigo-200 font-mono text-xs sm:text-sm font-bold text-indigo-900" />
-                    <button type="button" onclick="copyTeacherShortLink()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shrink-0 shadow">
+                    <input type="text" id="teacher-short-link" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-emerald-50/50 border-2 border-emerald-200 font-mono text-xs sm:text-sm font-bold text-emerald-950" />
+                    <button type="button" onclick="copyTeacherShortLink()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shrink-0 shadow">
                       <i class="fa-regular fa-copy"></i> Sao chép Link
                     </button>
                   </div>
 
-                  <!-- Multi-Code 6-Digit Recovery PIN Pool (Auto-Replenishes Immediately) -->
-                  <div class="bg-amber-50/95 border-2 border-amber-300 rounded-2xl p-3.5 space-y-3">
+                  <!-- Multi-Code 6-Digit Recovery PIN Pool (Teal) -->
+                  <div class="bg-teal-50/90 border-2 border-teal-300 rounded-2xl p-3.5 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div class="flex items-start gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base shrink-0 shadow-sm">
+                        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-base shrink-0 shadow-sm">
                           <i class="fa-solid fa-key"></i>
                         </div>
                         <div>
-                          <div class="text-xs font-extrabold text-amber-950 flex items-center gap-2 flex-wrap">
+                          <div class="text-xs font-extrabold text-teal-950 flex items-center gap-2 flex-wrap">
                             <span>Kho mã khôi phục bài làm (6 số — Tự động tạo thêm ngay lập tức):</span>
-                            <span id="teacher-pin-pool-count" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">4 mã sẵn sàng</span>
+                            <span id="teacher-pin-pool-count" class="px-2 py-0.5 rounded-full bg-teal-200 text-teal-950 text-[10px] font-black">4 mã sẵn sàng</span>
                           </div>
-                          <p class="text-[11px] text-amber-900/90 mt-0.5">
+                          <p class="text-[11px] text-teal-900/90 mt-0.5">
                             Cấp riêng từng mã cho nhiều học sinh bị khóa cùng lúc. <strong>Ngay khi 1 học sinh nhập thành công</strong>, mã đó được đánh dấu đã dùng và hệ thống <strong>tự sinh thêm mã 6 số mới ngay lập tức</strong>.
                           </p>
                         </div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                        <button type="button" onclick="addExtraUnlockPin()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition flex items-center gap-1 shadow-sm">
+                        <button type="button" onclick="addExtraUnlockPin()" class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px] transition flex items-center gap-1 shadow-sm">
                           <i class="fa-solid fa-plus"></i> Tạo thêm mã
                         </button>
-                        <button type="button" onclick="rotateTeacherUnlockPin(true)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[11px] transition flex items-center gap-1">
+                        <button type="button" onclick="rotateTeacherUnlockPin(true)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-teal-100 border border-teal-300 text-teal-950 font-bold text-[11px] transition flex items-center gap-1">
                           <i class="fa-solid fa-arrows-rotate"></i> Đổi tất cả
                         </button>
                       </div>
@@ -709,17 +725,17 @@
                     <div id="teacher-unlock-pin-pool" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
 
                     <!-- Recently Used PINs Mini-Log -->
-                    <div id="teacher-used-pin-history" class="hidden pt-2 border-t border-amber-200/80 space-y-1"></div>
+                    <div id="teacher-used-pin-history" class="hidden pt-2 border-t border-teal-200/80 space-y-1"></div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Live Progress Monitor & Real-Time Anti-Cheat Report Dashboard -->
-            <div id="teacher-live-monitor-board" class="bg-white rounded-3xl shadow-sm border-2 border-indigo-200/90 overflow-hidden">
-              <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <!-- Live Progress Monitor (Sky) & Real-Time Anti-Cheat Report Dashboard (Rose) -->
+            <div id="teacher-live-monitor-board" class="bg-[#f0f9ff] teacher-surface rounded-3xl border-2 border-sky-300 border-t-4 border-t-sky-600 overflow-hidden">
+              <div class="bg-gradient-to-r from-sky-900 via-sky-800 to-cyan-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-2xl bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center text-lg text-amber-300 shrink-0">
+                  <div class="w-10 h-10 rounded-2xl bg-sky-400/20 border border-sky-300/40 flex items-center justify-center text-lg text-sky-200 shrink-0">
                     <i class="fa-solid fa-satellite-dish fa-spin-pulse"></i>
                   </div>
                   <div>
@@ -727,14 +743,14 @@
                       <span>Trung tâm theo dõi tiến độ &amp; Báo cáo gian lận trực tiếp</span>
                       <span id="monitor-live-state-pill" class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-extrabold uppercase">Chờ bấm bắt đầu tính giờ</span>
                     </h3>
-                    <p class="text-[11px] text-indigo-200 mt-0.5">Cập nhật tự động số câu đã làm, Section hiện tại của từng học sinh và cảnh báo vi phạm ngay khi phát sinh.</p>
+                    <p class="text-[11px] text-sky-100/90 mt-0.5">Cập nhật tự động số câu đã làm, Section hiện tại của từng học sinh và cảnh báo vi phạm ngay khi phát sinh.</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <button type="button" onclick="exportSessionExcel(state.teacherSession.id, 'full')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-file-excel"></i> Xuất Excel
                   </button>
-                  <button type="button" onclick="exportSessionHTML(state.teacherSession.id, 'full')" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                  <button type="button" onclick="exportSessionHTML(state.teacherSession.id, 'full')" class="px-3 py-1.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-file-code"></i> Xuất HTML
                   </button>
                   <button type="button" onclick="exportSessionExcel(state.teacherSession.id, 'student_share')" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
@@ -744,27 +760,27 @@
               </div>
 
               <!-- Live Monitoring KPIs -->
-              <div class="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-200 grid grid-cols-2 lg:grid-cols-5 gap-3">
-                <div class="p-3 rounded-2xl bg-white border border-indigo-100 shadow-sm">
-                  <div class="text-[10px] font-extrabold uppercase text-slate-500">Tiến độ TB lớp</div>
+              <div class="p-4 sm:p-5 bg-sky-100/60 border-b border-sky-200 grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div class="p-3 rounded-2xl bg-white border border-sky-200 shadow-sm">
+                  <div class="text-[10px] font-extrabold uppercase text-sky-700">Tiến độ TB lớp</div>
                   <div class="flex items-end justify-between mt-1">
-                    <span id="monitor-avg-progress" class="text-xl font-black text-indigo-700 font-mono">0%</span>
+                    <span id="monitor-avg-progress" class="text-xl font-black text-sky-700 font-mono">0%</span>
                     <span id="monitor-active-ratio" class="text-[11px] font-bold text-slate-500">0/0 HS</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-slate-100 mt-2 overflow-hidden">
-                    <div id="monitor-avg-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 transition-all duration-300" style="width: 0%"></div>
+                    <div id="monitor-avg-progress-bar" class="h-full rounded-full bg-gradient-to-r from-sky-600 to-cyan-500 transition-all duration-300" style="width: 0%"></div>
                   </div>
                 </div>
-                <div class="p-3 rounded-2xl bg-white border border-amber-100 shadow-sm">
+                <div class="p-3 rounded-2xl bg-white border border-amber-200 shadow-sm">
                   <div class="text-[10px] font-extrabold uppercase text-amber-700">Chờ thi / Đang làm</div>
                   <div class="mt-1 flex items-baseline gap-2">
                     <span id="roster-count-waiting" class="text-lg font-black text-amber-600 font-mono">0</span>
                     <span class="text-xs text-slate-400">/</span>
-                    <span id="roster-count-inexam" class="text-xl font-black text-indigo-700 font-mono">0</span>
+                    <span id="roster-count-inexam" class="text-xl font-black text-sky-700 font-mono">0</span>
                   </div>
                   <div class="text-[10px] font-semibold text-slate-500 mt-1">Tổng: <strong id="roster-count-total">0</strong> / 100 HS</div>
                 </div>
-                <div class="p-3 rounded-2xl bg-white border border-emerald-100 shadow-sm">
+                <div class="p-3 rounded-2xl bg-white border border-emerald-200 shadow-sm">
                   <div class="text-[10px] font-extrabold uppercase text-emerald-700">Đã nộp bài</div>
                   <div id="roster-count-submitted" class="text-xl font-black text-emerald-600 font-mono mt-1">0</div>
                   <div id="monitor-submitted-avg" class="text-[10px] font-semibold text-emerald-700 mt-1">ĐTB: ---</div>
@@ -781,25 +797,25 @@
                 </div>
               </div>
 
-              <!-- 2-Column Live Grid: Left = Per-Student Progress Table | Right = Real-Time Cheat Report Feed -->
-              <div class="grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
+              <!-- 2-Column Live Grid: Left = Per-Student Progress Table (Sky) | Right = Real-Time Cheat Report Feed (Rose) -->
+              <div class="grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-sky-200">
                 <!-- Left Column (8 cols): Student Progress Tracking Table -->
-                <div class="xl:col-span-8 flex flex-col">
-                  <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-white">
+                <div class="xl:col-span-8 flex flex-col bg-white">
+                  <div class="p-4 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2.5 bg-white">
                     <div class="flex flex-wrap items-center gap-1.5" id="teacher-roster-filter-bar">
-                      <button type="button" onclick="setTeacherRosterFilter('ALL')" data-filter="ALL" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
-                      <button type="button" onclick="setTeacherRosterFilter('IN_EXAM')" data-filter="IN_EXAM" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50">Đang làm</button>
-                      <button type="button" onclick="setTeacherRosterFilter('CHEAT')" data-filter="CHEAT" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Có vi phạm / Bị khóa</button>
+                      <button type="button" onclick="setTeacherRosterFilter('ALL')" data-filter="ALL" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-700 text-white shadow-sm">Tất cả</button>
+                      <button type="button" onclick="setTeacherRosterFilter('IN_EXAM')" data-filter="IN_EXAM" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-sky-50">Đang làm</button>
+                      <button type="button" onclick="setTeacherRosterFilter('CHEAT')" data-filter="CHEAT" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FAF6EE] text-rose-700 hover:bg-[#EADBC8]">Có vi phạm / Bị khóa</button>
                       <button type="button" onclick="setTeacherRosterFilter('SUBMITTED')" data-filter="SUBMITTED" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Đã nộp</button>
                     </div>
                     <div class="relative w-full sm:w-52">
                       <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-                      <input type="search" id="teacher-roster-search" oninput="setTeacherRosterSearch(this.value)" placeholder="Lọc tên hoặc lớp HS..." class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50 focus:bg-white focus:border-indigo-400 focus:outline-none" />
+                      <input type="search" id="teacher-roster-search" oninput="setTeacherRosterSearch(this.value)" placeholder="Lọc tên hoặc lớp HS..." class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-sky-200 text-xs font-semibold bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none" />
                     </div>
                   </div>
                   <div class="overflow-x-auto flex-1">
                     <table class="w-full text-left text-xs">
-                      <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-extrabold border-b border-slate-200">
+                      <thead class="bg-sky-50 text-sky-900 uppercase text-[10px] font-extrabold border-b border-sky-200">
                         <tr>
                           <th class="px-3.5 py-3">Thí sinh / Lớp</th>
                           <th class="px-3.5 py-3">Trạng thái</th>
@@ -818,28 +834,28 @@
                   </div>
                 </div>
 
-                <!-- Right Column (4 cols): Real-Time Anti-Cheat Report Feed -->
-                <div class="xl:col-span-4 bg-rose-50/35 flex flex-col">
-                  <div class="p-4 border-b border-rose-200/80 bg-rose-50/70 flex items-center justify-between gap-2">
+                <!-- Right Column (4 cols): Real-Time Anti-Cheat Report Feed (Rose) -->
+                <div class="xl:col-span-4 bg-[#FAF6EE]/95 flex flex-col">
+                  <div class="p-4 border-b border-rose-200 bg-[#F3E9DB]/90 flex items-center justify-between gap-2">
                     <div>
-                      <h4 class="text-xs sm:text-sm font-black text-rose-900 flex items-center gap-1.5">
+                      <h4 class="text-xs sm:text-sm font-black text-rose-950 flex items-center gap-1.5">
                         <i class="fa-solid fa-shield-virus text-rose-600"></i> Báo cáo gian lận trực tiếp
                       </h4>
-                      <p class="text-[11px] text-rose-800/80">Ghi nhận tức thời mọi hành vi vi phạm trong ca thi</p>
+                      <p class="text-[11px] text-rose-900/80">Ghi nhận tức thời mọi hành vi vi phạm trong ca thi</p>
                     </div>
-                    <span id="cheat-report-count-badge" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black font-mono">0</span>
+                    <span id="cheat-report-count-badge" class="px-2.5 py-0.5 rounded-full bg-[#9B2C2C] text-white text-[11px] font-black font-mono">0</span>
                   </div>
 
                   <!-- Violation Category Breakdown Chips -->
-                  <div id="cheat-category-summary" class="px-4 py-2.5 border-b border-rose-100 bg-white/80 flex flex-wrap gap-1.5 text-[10px] font-extrabold">
+                  <div id="cheat-category-summary" class="px-4 py-2.5 border-b border-rose-200 bg-white flex flex-wrap gap-1.5 text-[10px] font-extrabold">
                     <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">Chưa ghi nhận vi phạm nào</span>
                   </div>
 
                   <!-- Chronological Cheat Incident Stream -->
                   <div id="teacher-cheat-report-feed" class="p-3.5 space-y-2.5 max-h-[440px] overflow-y-auto flex-1">
-                    <div class="text-center py-8 px-3 text-xs text-slate-400 space-y-1.5">
+                    <div class="text-center py-8 px-3 text-xs text-slate-500 space-y-1.5 bg-white/80 rounded-2xl border border-rose-200/70">
                       <i class="fa-solid fa-shield-halved text-2xl text-emerald-500 block"></i>
-                      <div class="font-bold text-slate-600">Phòng thi đang an toàn</div>
+                      <div class="font-bold text-slate-700">Phòng thi đang an toàn</div>
                       <p class="text-[11px]">Khi bấm <strong>Bắt đầu tính giờ</strong>, mọi cảnh báo chuyển tab, thoát toàn màn hình, bật bong bóng chat hay copy/paste sẽ báo ngay tại đây.</p>
                     </div>
                   </div>
@@ -851,23 +867,24 @@
 
         <!-- 2B. EXAM BANK EDITOR -->
         <div id="teacher-sub-editor" class="hidden space-y-5">
-          <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <!-- Exam Header & Metadata Card (Indigo on Pure White) -->
+          <div class="bg-white teacher-surface rounded-3xl border-2 border-indigo-200 border-t-4 border-t-indigo-600 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base sm:text-lg font-black text-slate-900">Biên soạn ngân hàng đề thi Tiếng Anh (<span id="editor-section-count">4</span> Sections)</h2>
-                <p class="text-xs text-slate-500">Chọn Section, thiết lập chế độ trộn riêng, phân bố điểm nhanh (0.25 • 0.5 • 0.75 • 1.0), thêm nhiều bài đọc/Section hoặc nhập trực tiếp từ file Word (.docx).</p>
+                <p class="text-xs text-slate-500">Chọn Section, thiết lập chế độ trộn riêng, phân bố điểm nhanh (0.25 • 0.5 • 1.0), thêm nhiều bài đọc/Section hoặc nhập trực tiếp từ file Word (.docx).</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openWordImportModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
+                <button type="button" onclick="openWordImportModal()" class="px-3.5 py-2 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
                   <i class="fa-solid fa-file-word"></i> Nhập đề từ Word (.docx)
                 </button>
-                <button type="button" onclick="confirmResetDefaultExam()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-bold text-xs transition flex items-center gap-1.5">
+                <button type="button" onclick="confirmResetDefaultExam()" class="px-3.5 py-2 rounded-xl bg-[#F3F7F4] hover:bg-[#DCE9DF] border border-indigo-300 text-indigo-800 font-bold text-xs transition flex items-center gap-1.5">
                   <i class="fa-solid fa-rotate-left"></i> Đề mẫu
                 </button>
-                <button type="button" onclick="exportExamJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition flex items-center gap-1.5">
+                <button type="button" onclick="exportExamJSON()" class="px-3.5 py-2 rounded-xl bg-[#244F3C] hover:bg-[#143326] text-white font-bold text-xs transition flex items-center gap-1.5">
                   <i class="fa-solid fa-download"></i> Xuất JSON
                 </button>
-                <label class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer">
+                <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-upload"></i> Nhập JSON
                   <input type="file" accept=".json" onchange="importExamJSON(event)" class="hidden" />
                 </label>
@@ -875,42 +892,70 @@
             </div>
 
             <!-- Quick Exam Metadata Row inside Editor -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-              <div class="space-y-1">
-                <label class="text-[10px] font-extrabold uppercase text-slate-500">Tên đề thi đang soạn</label>
-                <input type="text" id="editor-exam-title" oninput="syncEditorMetaInputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
+            <div class="bg-[#F3F7F4]/70 border border-indigo-200 rounded-2xl p-3.5 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="space-y-1">
+                  <label class="text-[10px] font-extrabold uppercase text-indigo-900/80">Tên đề thi đang soạn</label>
+                  <input type="text" id="editor-exam-title" oninput="syncEditorMetaInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] font-extrabold uppercase text-indigo-900/80">Lớp </label>
+                  <input type="text" id="editor-exam-class" oninput="syncEditorMetaInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] font-extrabold uppercase text-indigo-900/80">Thời gian làm bài (phút)</label>
+                  <input type="number" id="editor-exam-duration" min="1" max="180" oninput="syncEditorMetaInputs()" onblur="normalizeTeacherConfig()" class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-indigo-500 focus:outline-none" />
+                </div>
               </div>
-              <div class="space-y-1">
-                <label class="text-[10px] font-extrabold uppercase text-slate-500">Lớp / Khối áp dụng</label>
-                <input type="text" id="editor-exam-class" oninput="syncEditorMetaInputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
-              </div>
-              <div class="space-y-1">
-                <label class="text-[10px] font-extrabold uppercase text-slate-500">Thời gian làm bài (phút)</label>
-                <input type="number" id="editor-exam-duration" min="1" max="180" oninput="syncEditorMetaInputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" />
+              <div class="flex flex-wrap items-center gap-2.5 pt-2.5 text-xs font-semibold text-slate-700 border-t border-indigo-200/80">
+                <span class="text-[11px] font-extrabold uppercase text-indigo-800">Quy tắc chấm Tự luận của đề này:</span>
+                <label class="inline-flex items-center gap-2 cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-950">
+                  <input type="checkbox" id="editor-strict-essay-case" onchange="syncEditorMetaInputs()" class="rounded text-indigo-600" />
+                  Chấm chữ HOA/thường
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-950">
+                  <input type="checkbox" id="editor-strict-essay-period" onchange="syncEditorMetaInputs()" class="rounded text-indigo-600" />
+                  Chấm dấu chấm (.) cuối câu
+                </label>
               </div>
             </div>
           </div>
 
-          <!-- Section Selector Grid (Distinct Colors per Section) -->
+          <!-- Grade Level Selector Grid: Khối 10 & 11; Khối 12 (Purple) -->
+          <div class="bg-[#F4F1EA] teacher-surface rounded-3xl border-2 border-purple-200 border-t-4 border-t-purple-600 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-[#2D6A4F] text-white inline-flex items-center justify-center text-xs shadow-sm">
+                  <i class="fa-solid fa-graduation-cap"></i>
+                </span>
+                Chọn cấu trúc đề theo Khối lớp (Khối 10, 11; 12)
+              </div>
+              <span id="editor-grade-hint" class="px-2.5 py-1 rounded-full bg-[#E8EFE9] text-purple-900 border border-purple-200 text-[11px] font-extrabold">
+                Khối 10 &amp; 11 • Đầy đủ 4 Sections
+              </span>
+            </div>
+            <div id="teacher-editor-grade-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Section Selector Grid (Distinct Colors per Section: Sky / Emerald / Amber / Rose) -->
           <div id="teacher-editor-section-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
           <!-- Active Section Editor Container -->
           <div id="teacher-sections-container" class="space-y-5"></div>
 
-          <!-- Sticky Bottom SAVE EXAM Bar at the End of Every Exam -->
-          <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl shadow-xl border border-indigo-500/30 p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3">
+          <!-- Sticky Bottom SAVE EXAM Bar (Charcoal Slate) -->
+          <div class="bg-[#1B4332] teacher-surface rounded-3xl border-2 border-slate-700 p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-0.5">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span id="editor-save-status-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold">Đã lưu vào kho đề</span>
-                <span id="editor-total-summary" class="text-xs text-indigo-200 font-bold">4 Sections • 19 câu • 10.00 điểm</span>
+                <span id="editor-total-summary" class="text-xs text-slate-300 font-bold">4 Sections • 19 câu • 10.00 điểm</span>
               </div>
-              <p class="text-[11px] text-slate-300">Bấm <strong>LƯU ĐỀ THI</strong> để lưu trữ dùng dần cho các tiết dạy khác nhau (VD: Tiết 1 Lớp 10, Tiết 2 Lớp 12).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="saveCurrentExamToLibrary(false)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition flex items-center gap-1.5">
+              <button type="button" onclick="saveCurrentExamToLibrary(false)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-1.5">
                 <i class="fa-solid fa-floppy-disk"></i> LƯU ĐỀ THI
               </button>
-              <button type="button" onclick="saveCurrentExamToLibrary(true)" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition flex items-center gap-1.5">
+              <button type="button" onclick="saveCurrentExamToLibrary(true)" class="px-4 py-2.5 rounded-xl bg-[#244F3C] hover:bg-[#2D6A4F] border border-slate-600 text-white font-bold text-xs transition flex items-center gap-1.5">
                 <i class="fa-solid fa-copy"></i> Lưu thành đề mới
               </button>
               <button type="button" onclick="saveAndLaunchExam()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
@@ -928,7 +973,7 @@
         <div class="glass-card rounded-3xl shadow-md border border-white/80 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-              <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 text-white inline-flex items-center justify-center text-sm shadow"><i class="fa-solid fa-chart-column"></i></span>
+              <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-[#9B2C2C] text-white inline-flex items-center justify-center text-sm shadow"><i class="fa-solid fa-chart-column"></i></span>
               Thống kê kết quả theo từng ca thi
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">Mỗi ca thi đã xuất bản được lưu thành 1 mục riêng biệt gồm đầy đủ danh sách thí sinh, phổ điểm, tỷ lệ đúng từng Section và xuất file Excel / HTML khoa học.</p>
@@ -967,7 +1012,7 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center text-xs shrink-0">
+            <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#1B4332] to-sky-500 text-white flex items-center justify-center text-xs shrink-0">
               <i class="fa-solid fa-shield-halved"></i>
             </span>
             <h2 id="exam-header-title" class="text-xs sm:text-base font-black text-slate-900 truncate">English Proficiency Test</h2>
@@ -983,7 +1028,7 @@
           </div>
 
           <!-- Countdown Timer -->
-          <div id="exam-timer-pill" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow">
+          <div id="exam-timer-pill" class="px-3 py-1.5 rounded-xl bg-[#1B4332] text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow">
             <i class="fa-regular fa-clock text-amber-400"></i>
             <span id="exam-timer-display">45:00</span>
           </div>
@@ -997,7 +1042,7 @@
 
       <!-- Global Progress Bar -->
       <div class="w-full h-1.5 bg-slate-100">
-        <div id="exam-global-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        <div id="exam-global-progress-bar" class="h-full bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-emerald-500 transition-all duration-300" style="width: 0%"></div>
       </div>
     </header>
 
@@ -1010,7 +1055,7 @@
 
         <!-- Active Section Header & Passage -->
         <div id="exam-section-banner" class="rounded-3xl p-4 sm:p-5 text-white shadow-md"></div>
-        <div id="exam-passage-box" class="hidden bg-white rounded-3xl shadow-sm border-2 border-slate-200 p-5 sm:p-6 space-y-3"></div>
+        <div id="exam-passage-box" class="hidden bg-sky-50 rounded-3xl shadow-sm border-2 border-sky-200 p-5 sm:p-6 space-y-3"></div>
 
         <!-- Questions List -->
         <div id="exam-questions-container" class="space-y-4"></div>
@@ -1020,7 +1065,7 @@
           <button type="button" id="btn-prev-section" onclick="navigateExamSection(-1)" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left"></i> Previous Section
           </button>
-          <button type="button" id="btn-next-section" onclick="navigateExamSection(1)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+          <button type="button" id="btn-next-section" onclick="navigateExamSection(1)" class="px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
             Next Section <i class="fa-solid fa-arrow-right"></i>
           </button>
         </div>
@@ -1028,14 +1073,14 @@
 
       <!-- Right Sidebar: Question Navigator (Desktop) -->
       <aside class="hidden lg:block lg:col-span-3 sticky top-24 space-y-4">
-        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="bg-sky-50/95 rounded-3xl shadow-sm border border-sky-200 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-black uppercase tracking-wide text-slate-700">Question Palette</h3>
-            <span id="exam-nav-progress" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black">0/0</span>
+            <span id="exam-nav-progress" class="px-2 py-0.5 rounded-full bg-[#E6EFE8] text-indigo-800 text-[11px] font-black">0/0</span>
           </div>
           <div id="exam-nav-grid" class="grid grid-cols-5 gap-1.5"></div>
           <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-600 inline-block"></span> Done</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-[#9B2C2C] inline-block"></span> Done</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span> Flagged</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-200 inline-block"></span> Empty</span>
           </div>
@@ -1049,7 +1094,7 @@
 
     <!-- Sticky Bottom Action Bar for Mobile Phones -->
     <div class="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur-lg border-t border-indigo-100 px-3 pt-2.5 safe-pb shadow-[0_-6px_20px_rgba(15,23,42,0.08)] flex items-center gap-2.5 no-print">
-      <button type="button" onclick="openMobileNavDrawer()" class="flex-1 py-3 px-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 font-extrabold text-xs flex items-center justify-center gap-2">
+      <button type="button" onclick="openMobileNavDrawer()" class="flex-1 py-3 px-3 rounded-xl bg-[#F3F7F4] border border-indigo-200 text-indigo-800 font-extrabold text-xs flex items-center justify-center gap-2">
         <i class="fa-solid fa-table-cells-large"></i>
         <span>Questions (<span id="mobile-bar-progress">0/0</span>)</span>
       </button>
@@ -1087,21 +1132,21 @@
           </div>
         </div>
 
-        <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white">
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-slate-500">Correct Answers</div>
+        <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-sky-50/90">
+          <div class="p-3 rounded-2xl bg-emerald-50/95 border border-emerald-200 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-700">Correct Answers</div>
             <div id="res-correct-count" class="text-base font-black text-emerald-700 mt-0.5">0/0</div>
           </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-slate-500">Time Spent</div>
-            <div id="res-time-spent" class="text-base font-black text-indigo-700 font-mono mt-0.5">00:00</div>
+          <div class="p-3 rounded-2xl bg-sky-100/75 border border-sky-200 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-sky-700">Time Spent</div>
+            <div id="res-time-spent" class="text-base font-black text-sky-800 font-mono mt-0.5">00:00</div>
           </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-slate-500">Violations</div>
+          <div class="p-3 rounded-2xl bg-orange-50/95 border border-orange-200 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-orange-700">Violations</div>
             <div id="res-violation-count" class="text-base font-black text-rose-600 font-mono mt-0.5">0</div>
           </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-slate-500">Submitted At</div>
+          <div class="p-3 rounded-2xl bg-yellow-50/95 border border-amber-200 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-amber-800">Submitted At</div>
             <div id="res-submitted-at" class="text-xs font-extrabold text-slate-700 mt-1">---</div>
           </div>
         </div>
@@ -1120,29 +1165,29 @@
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="res-unlock-pin-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit PIN..." class="flex-1 px-4 py-2.5 rounded-xl border-2 border-amber-300 font-mono text-center text-base font-black tracking-[0.25em] bg-white" />
-          <button type="button" onclick="submitResultRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+          <button type="button" onclick="submitResultRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
             <i class="fa-solid fa-unlock mr-1"></i> Unlock &amp; Restore Exam
           </button>
         </div>
       </div>
 
       <!-- Early Submission Review Lock Notice -->
-      <div id="res-review-locked-box" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-3xl p-6 text-center space-y-2">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white mx-auto flex items-center justify-center text-xl shadow">
+      <div id="res-review-locked-box" class="hidden bg-[#F3F7F4] border-2 border-indigo-200 rounded-3xl p-6 text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-[#9B2C2C] text-white mx-auto flex items-center justify-center text-xl shadow">
           <i class="fa-solid fa-hourglass-half"></i>
         </div>
         <h3 class="text-base font-black text-indigo-950">Detailed Answer Review Locked Until Exam Ends</h3>
         <p class="text-xs sm:text-sm text-indigo-800 max-w-lg mx-auto">
           You submitted before the official class time ended. Your total score is shown above. Detailed correct/incorrect answers will unlock automatically in:
         </p>
-        <div id="res-review-countdown" class="inline-block px-5 py-2 rounded-2xl bg-indigo-900 text-amber-300 font-mono text-xl font-black shadow">00:00</div>
+        <div id="res-review-countdown" class="inline-block px-5 py-2 rounded-2xl bg-[#1B4332] text-amber-300 font-mono text-xl font-black shadow">00:00</div>
       </div>
 
       <!-- Section Breakdown Cards -->
       <div id="res-section-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
       <!-- Detailed Answer Review List -->
-      <div id="res-review-section" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <div id="res-review-section" class="bg-sky-50/90 rounded-3xl shadow-sm border border-sky-200 p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
             <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Detailed Question Review
@@ -1155,7 +1200,7 @@
       </div>
 
       <!-- Proctoring Log -->
-      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <div class="bg-yellow-50/85 rounded-3xl shadow-sm border border-amber-200 p-5 space-y-3">
         <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-list-ul text-slate-500"></i> Anti-Cheat Supervision Log
         </h3>
@@ -1164,7 +1209,7 @@
 
       <!-- Back Button (Only shown in practice / preview mode) -->
       <div id="res-back-home-wrap" class="text-center no-print">
-        <button type="button" onclick="returnToSetupHome()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+        <button type="button" onclick="returnToSetupHome()" class="px-6 py-3 rounded-2xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
           <i class="fa-solid fa-house mr-1.5"></i> Return to Home
         </button>
       </div>
@@ -1184,82 +1229,160 @@
        ===================================================================== */
     const SECTION_THEMES = [
       {
-        name: 'Indigo',
-        grad: 'from-indigo-600 to-violet-600',
-        banner: 'bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600',
-        activeCard: 'border-indigo-600 bg-indigo-50/90 ring-2 ring-indigo-200 shadow-md',
-        idleCard: 'border-indigo-200/80 bg-white hover:border-indigo-400',
-        badgeActive: 'bg-indigo-600 text-white',
-        badgeIdle: 'bg-indigo-100 text-indigo-800',
-        qBadge: 'bg-indigo-100 text-indigo-800',
-        softBox: 'bg-indigo-50/70 border-indigo-200',
-        accentText: 'text-indigo-700',
-        bar: 'bg-indigo-600'
-      },
-      {
         name: 'Sky',
         grad: 'from-sky-500 to-blue-600',
         banner: 'bg-gradient-to-r from-sky-600 via-blue-600 to-cyan-600',
-        activeCard: 'border-sky-600 bg-sky-50/90 ring-2 ring-sky-200 shadow-md',
-        idleCard: 'border-sky-200/80 bg-white hover:border-sky-400',
+        activeCard: 'border-sky-600 bg-sky-100/95 ring-2 ring-sky-200 shadow-md',
+        idleCard: 'border-sky-200 bg-sky-50/80 hover:border-sky-400',
+        editorActiveCard: 'border-sky-700 bg-sky-600 text-white ring-2 ring-sky-300 shadow-lg',
+        editorIdleCard: 'border-sky-300 bg-white text-slate-900 hover:border-sky-500 hover:bg-sky-50/50 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-sky-600',
         badgeActive: 'bg-sky-600 text-white',
         badgeIdle: 'bg-sky-100 text-sky-800',
-        qBadge: 'bg-sky-100 text-sky-800',
-        softBox: 'bg-sky-50/70 border-sky-200',
+        qBadge: 'bg-sky-100 text-sky-900 border border-sky-200',
+        softBox: 'bg-sky-50/90 border-sky-200',
         accentText: 'text-sky-700',
-        bar: 'bg-sky-600'
+        bar: 'bg-sky-600',
+        contentBg: 'bg-[#f0f9ff]',
+        headerBg: 'bg-sky-100/80',
+        contentBorder: 'border-sky-300',
+        passageBg: 'bg-sky-100/70',
+        passageBorder: 'border-sky-300/80',
+        questionBg: 'bg-sky-50/95',
+        questionBorder: 'border-sky-200',
+        optSelected: 'border-sky-600 bg-sky-100/95 shadow-sm ring-2 ring-sky-200',
+        optBadgeSelected: 'bg-sky-600 text-white',
+        optHover: 'hover:border-sky-400 hover:bg-white'
       },
       {
         name: 'Emerald',
         grad: 'from-emerald-500 to-teal-600',
         banner: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600',
-        activeCard: 'border-emerald-600 bg-emerald-50/90 ring-2 ring-emerald-200 shadow-md',
-        idleCard: 'border-emerald-200/80 bg-white hover:border-emerald-400',
+        activeCard: 'border-emerald-600 bg-emerald-100/95 ring-2 ring-emerald-200 shadow-md',
+        idleCard: 'border-emerald-200 bg-emerald-50/80 hover:border-emerald-400',
+        editorActiveCard: 'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-300 shadow-lg',
+        editorIdleCard: 'border-emerald-300 bg-white text-slate-900 hover:border-emerald-500 hover:bg-emerald-50/50 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-emerald-600',
         badgeActive: 'bg-emerald-600 text-white',
         badgeIdle: 'bg-emerald-100 text-emerald-800',
-        qBadge: 'bg-emerald-100 text-emerald-800',
-        softBox: 'bg-emerald-50/70 border-emerald-200',
+        qBadge: 'bg-emerald-100 text-emerald-900 border border-emerald-200',
+        softBox: 'bg-emerald-50/90 border-emerald-200',
         accentText: 'text-emerald-700',
-        bar: 'bg-emerald-600'
+        bar: 'bg-emerald-600',
+        contentBg: 'bg-[#f0fdf7]',
+        headerBg: 'bg-emerald-100/80',
+        contentBorder: 'border-emerald-300',
+        passageBg: 'bg-emerald-100/65',
+        passageBorder: 'border-emerald-300/80',
+        questionBg: 'bg-emerald-50/95',
+        questionBorder: 'border-emerald-200',
+        optSelected: 'border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-200',
+        optBadgeSelected: 'bg-emerald-600 text-white',
+        optHover: 'hover:border-emerald-400 hover:bg-white'
       },
       {
-        name: 'Amber-Rose',
-        grad: 'from-amber-500 to-rose-500',
-        banner: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500',
-        activeCard: 'border-amber-500 bg-amber-50/90 ring-2 ring-amber-200 shadow-md',
-        idleCard: 'border-amber-200/80 bg-white hover:border-amber-400',
-        badgeActive: 'bg-gradient-to-r from-amber-500 to-rose-500 text-white',
+        name: 'Amber',
+        grad: 'from-amber-500 to-yellow-500',
+        banner: 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600',
+        activeCard: 'border-amber-500 bg-yellow-100/95 ring-2 ring-amber-200 shadow-md',
+        idleCard: 'border-amber-200 bg-yellow-50/85 hover:border-amber-400',
+        editorActiveCard: 'border-amber-700 bg-amber-600 text-white ring-2 ring-amber-300 shadow-lg',
+        editorIdleCard: 'border-amber-300 bg-white text-slate-900 hover:border-amber-500 hover:bg-amber-50/50 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-amber-500',
+        badgeActive: 'bg-amber-600 text-white',
         badgeIdle: 'bg-amber-100 text-amber-900',
-        qBadge: 'bg-amber-100 text-amber-900',
-        softBox: 'bg-amber-50/70 border-amber-200',
-        accentText: 'text-amber-700',
-        bar: 'bg-amber-500'
+        qBadge: 'bg-amber-100 text-amber-950 border border-amber-200',
+        softBox: 'bg-amber-50/95 border-amber-200',
+        accentText: 'text-amber-800',
+        bar: 'bg-amber-500',
+        contentBg: 'bg-[#fffdf0]',
+        headerBg: 'bg-amber-100/80',
+        contentBorder: 'border-amber-300',
+        passageBg: 'bg-amber-100/70',
+        passageBorder: 'border-amber-300/80',
+        questionBg: 'bg-amber-50/95',
+        questionBorder: 'border-amber-200',
+        optSelected: 'border-amber-600 bg-amber-100/95 shadow-sm ring-2 ring-amber-200',
+        optBadgeSelected: 'bg-amber-600 text-white',
+        optHover: 'hover:border-amber-400 hover:bg-white'
       },
       {
-        name: 'Fuchsia',
-        grad: 'from-fuchsia-600 to-pink-600',
-        banner: 'bg-gradient-to-r from-fuchsia-600 via-pink-600 to-rose-500',
-        activeCard: 'border-fuchsia-600 bg-fuchsia-50/90 ring-2 ring-fuchsia-200 shadow-md',
-        idleCard: 'border-fuchsia-200/80 bg-white hover:border-fuchsia-400',
-        badgeActive: 'bg-fuchsia-600 text-white',
-        badgeIdle: 'bg-fuchsia-100 text-fuchsia-800',
-        qBadge: 'bg-fuchsia-100 text-fuchsia-800',
-        softBox: 'bg-fuchsia-50/70 border-fuchsia-200',
-        accentText: 'text-fuchsia-700',
-        bar: 'bg-fuchsia-600'
+        name: 'Rose',
+        grad: 'from-[#A94438] to-[#8C2D2D]',
+        banner: 'bg-gradient-to-r from-[#9B2C2C] via-[#A94438] to-[#9B2C2C]',
+        activeCard: 'border-rose-600 bg-[#F3E9DB]/95 ring-2 ring-rose-200 shadow-md',
+        idleCard: 'border-rose-200 bg-[#FAF6EE]/90 hover:border-rose-400',
+        editorActiveCard: 'border-rose-700 bg-[#9B2C2C] text-white ring-2 ring-rose-300 shadow-lg',
+        editorIdleCard: 'border-rose-300 bg-white text-slate-900 hover:border-rose-500 hover:bg-[#F3E9DB]/60 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-rose-600',
+        badgeActive: 'bg-[#9B2C2C] text-white',
+        badgeIdle: 'bg-[#F3E9DB] text-rose-900',
+        qBadge: 'bg-[#F3E9DB] text-rose-950 border border-rose-200',
+        softBox: 'bg-[#FAF6EE]/95 border-rose-200',
+        accentText: 'text-rose-800',
+        bar: 'bg-[#9B2C2C]',
+        contentBg: 'bg-[#FAF6EE]',
+        headerBg: 'bg-[#F3E9DB]/85',
+        contentBorder: 'border-rose-300',
+        passageBg: 'bg-[#F3E9DB]/75',
+        passageBorder: 'border-rose-300/80',
+        questionBg: 'bg-[#FAF6EE]/95',
+        questionBorder: 'border-rose-200',
+        optSelected: 'border-rose-600 bg-[#F3E9DB]/95 shadow-sm ring-2 ring-rose-200',
+        optBadgeSelected: 'bg-[#9B2C2C] text-white',
+        optHover: 'hover:border-rose-400 hover:bg-white'
       },
       {
         name: 'Cyan',
         grad: 'from-cyan-600 to-teal-600',
         banner: 'bg-gradient-to-r from-cyan-600 via-teal-600 to-sky-600',
-        activeCard: 'border-cyan-600 bg-cyan-50/90 ring-2 ring-cyan-200 shadow-md',
-        idleCard: 'border-cyan-200/80 bg-white hover:border-cyan-400',
+        activeCard: 'border-cyan-600 bg-cyan-100/95 ring-2 ring-cyan-200 shadow-md',
+        idleCard: 'border-cyan-200 bg-cyan-50/80 hover:border-cyan-400',
+        editorActiveCard: 'border-cyan-700 bg-cyan-600 text-white ring-2 ring-cyan-300 shadow-lg',
+        editorIdleCard: 'border-cyan-300 bg-white text-slate-900 hover:border-cyan-500 hover:bg-cyan-50/50 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-cyan-600',
         badgeActive: 'bg-cyan-600 text-white',
         badgeIdle: 'bg-cyan-100 text-cyan-800',
-        qBadge: 'bg-cyan-100 text-cyan-800',
-        softBox: 'bg-cyan-50/70 border-cyan-200',
+        qBadge: 'bg-cyan-100 text-cyan-900 border border-cyan-200',
+        softBox: 'bg-cyan-50/90 border-cyan-200',
         accentText: 'text-cyan-700',
-        bar: 'bg-cyan-600'
+        bar: 'bg-cyan-600',
+        contentBg: 'bg-[#ecfeff]',
+        headerBg: 'bg-cyan-100/80',
+        contentBorder: 'border-cyan-300',
+        passageBg: 'bg-cyan-100/70',
+        passageBorder: 'border-cyan-300/80',
+        questionBg: 'bg-cyan-50/95',
+        questionBorder: 'border-cyan-200',
+        optSelected: 'border-cyan-600 bg-cyan-100/95 shadow-sm ring-2 ring-cyan-200',
+        optBadgeSelected: 'bg-cyan-600 text-white',
+        optHover: 'hover:border-cyan-400 hover:bg-white'
+      },
+      {
+        name: 'Soft-Lime',
+        grad: 'from-lime-600 to-green-600',
+        banner: 'bg-gradient-to-r from-lime-600 via-green-600 to-emerald-600',
+        activeCard: 'border-lime-600 bg-lime-100/95 ring-2 ring-lime-200 shadow-md',
+        idleCard: 'border-lime-200 bg-lime-50/85 hover:border-lime-400',
+        editorActiveCard: 'border-lime-700 bg-lime-600 text-white ring-2 ring-lime-300 shadow-lg',
+        editorIdleCard: 'border-lime-300 bg-white text-slate-900 hover:border-lime-500 hover:bg-lime-50/50 shadow-sm',
+        editorTopBorder: 'border-t-4 border-t-lime-600',
+        badgeActive: 'bg-lime-600 text-white',
+        badgeIdle: 'bg-lime-100 text-lime-900',
+        qBadge: 'bg-lime-100 text-lime-950 border border-lime-200',
+        softBox: 'bg-lime-50/95 border-lime-200',
+        accentText: 'text-lime-800',
+        bar: 'bg-lime-600',
+        contentBg: 'bg-[#f7fee7]',
+        headerBg: 'bg-lime-100/80',
+        contentBorder: 'border-lime-300',
+        passageBg: 'bg-lime-100/70',
+        passageBorder: 'border-lime-300/80',
+        questionBg: 'bg-lime-50/95',
+        questionBorder: 'border-lime-200',
+        optSelected: 'border-lime-600 bg-lime-100/95 shadow-sm ring-2 ring-lime-200',
+        optBadgeSelected: 'bg-lime-600 text-white',
+        optHover: 'hover:border-lime-400 hover:bg-white'
       }
     ];
 
@@ -1567,10 +1690,13 @@
       config: {
         id: 'exam_default_11',
         title: 'English Proficiency Test — Grade 11',
+        gradeLevel: '10_11',
         targetClass: '11A1',
         durationMinutes: 45,
         maxViolations: 3,
         lockReviewUntilEnd: true,
+        strictEssayCase: true,
+        strictEssayPeriod: true,
         sections: getDefaultExamSections()
       },
       student: {
@@ -1752,9 +1878,9 @@
       if (!container) return;
       const styles = {
         success: 'bg-emerald-600 text-white border-emerald-400',
-        error: 'bg-rose-600 text-white border-rose-400',
+        error: 'bg-[#9B2C2C] text-white border-rose-400',
         warning: 'bg-amber-500 text-white border-amber-300',
-        info: 'bg-indigo-600 text-white border-indigo-400'
+        info: 'bg-[#9B2C2C] text-white border-indigo-400'
       };
       const icons = {
         success: 'fa-circle-check',
@@ -1783,11 +1909,11 @@
       okBtn.textContent = opts.okText || 'Confirm';
       cancelBtn.textContent = opts.cancelText || 'Cancel';
       if (opts.danger) {
-        header.className = 'px-5 py-4 bg-rose-600 text-white flex items-center gap-3';
-        okBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm shadow transition';
+        header.className = 'px-5 py-4 bg-[#9B2C2C] text-white flex items-center gap-3';
+        okBtn.className = 'px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition';
       } else {
-        header.className = 'px-5 py-4 bg-indigo-600 text-white flex items-center gap-3';
-        okBtn.className = 'px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition';
+        header.className = 'px-5 py-4 bg-[#9B2C2C] text-white flex items-center gap-3';
+        okBtn.className = 'px-4 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition';
       }
       state.modalConfirmCallback = opts.onConfirm || null;
       document.getElementById('confirm-modal').classList.remove('hidden');
@@ -1818,10 +1944,13 @@
       const starter = {
         id: 'exam_default_11',
         title: 'English Proficiency Test — Grade 11',
+        gradeLevel: '10_11',
         targetClass: '11A1',
         durationMinutes: 45,
         maxViolations: 3,
         lockReviewUntilEnd: true,
+        strictEssayCase: true,
+        strictEssayPeriod: true,
         sections: getDefaultExamSections(),
         updatedAt: new Date().toLocaleString('vi-VN')
       };
@@ -1849,6 +1978,49 @@
       }
     }
 
+    function normalizeEssayGradingFlags(cfg) {
+      if (!cfg) return;
+      if (typeof cfg.strictEssayCase !== 'boolean') cfg.strictEssayCase = true;
+      if (typeof cfg.strictEssayPeriod !== 'boolean') cfg.strictEssayPeriod = true;
+    }
+
+    function getEssayGradingOptions(cfg) {
+      const target = cfg || state.config || {};
+      return {
+        strictCase: target.strictEssayCase !== false,
+        strictPeriod: target.strictEssayPeriod !== false
+      };
+    }
+
+    function getEssayRuleSummaryText(cfg) {
+      const { strictCase, strictPeriod } = getEssayGradingOptions(cfg);
+      if (strictCase && strictPeriod) {
+        return 'Tự động bỏ dấu cách thừa đầu/cuối & gộp nhiều dấu cách liên tiếp; chấm nghiêm ngặt tách từ, chữ HOA/thường và dấu chấm (.) cuối câu';
+      }
+      if (strictCase && !strictPeriod) {
+        return 'Chấm nghiêm ngặt chữ HOA/thường và tách từ; KHÔNG bắt buộc dấu chấm (.) cuối câu; tự động chuẩn hóa dấu cách thừa';
+      }
+      if (!strictCase && strictPeriod) {
+        return 'Chấm nghiêm ngặt dấu chấm (.) cuối câu và tách từ; KHÔNG phân biệt chữ HOA/thường; tự động chuẩn hóa dấu cách thừa';
+      }
+      return 'Chấm linh hoạt: KHÔNG phân biệt chữ HOA/thường, KHÔNG bắt buộc dấu chấm (.) cuối câu; tự động chuẩn hóa dấu cách thừa (vẫn giữ đúng tách từ)';
+    }
+
+    function updateStudentEssayRuleNotice() {
+      const el = document.getElementById('student-essay-rule-item');
+      if (!el) return;
+      const { strictCase, strictPeriod } = getEssayGradingOptions(state.config);
+      if (strictCase && strictPeriod) {
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và đặc biệt chú ý <strong>chữ cái viết HOA/thường cùng dấu chấm (.) ở cuối câu</strong> (hệ thống tự bỏ dấu cách thừa đầu/cuối câu).';
+      } else if (strictCase && !strictPeriod) {
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>chữ cái viết HOA/thường</strong> (không bắt buộc dấu chấm cuối câu, hệ thống tự bỏ dấu cách thừa).';
+      } else if (!strictCase && strictPeriod) {
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>dấu chấm (.) ở cuối câu</strong> (không phân biệt chữ HOA/thường, hệ thống tự bỏ dấu cách thừa).';
+      } else {
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím đúng chính tả và khoảng cách giữa các từ (đề này <strong>không phân biệt chữ HOA/thường và không bắt buộc dấu chấm cuối câu</strong>).';
+      }
+    }
+
     function loadTeacherConfig() {
       const lib = readExamLibrary();
       const raw = safeGetStorage(STORAGE_CONFIG_KEY);
@@ -1859,12 +2031,16 @@
             state.config = parsed;
             state.currentExamId = parsed.id || lib[0].id;
             state.config.id = state.currentExamId;
+            state.config.gradeLevel = inferGradeLevel(state.config);
+            normalizeEssayGradingFlags(state.config);
             return;
           }
         } catch (e) {}
       }
       state.config = deepClone(lib[0]);
       state.currentExamId = state.config.id;
+      state.config.gradeLevel = inferGradeLevel(state.config);
+            normalizeEssayGradingFlags(state.config);
     }
 
     function saveTeacherConfig() {
@@ -1874,7 +2050,7 @@
     }
 
     function saveCurrentExamToLibrary(asNewCopy) {
-      updateTeacherConfigFromInputs();
+      normalizeTeacherConfig();
       const lib = readExamLibrary();
       const nowStr = new Date().toLocaleString('vi-VN');
       const snapshot = deepClone(state.config);
@@ -1912,6 +2088,8 @@
         if (!found) return;
         state.config = deepClone(found);
         state.currentExamId = found.id;
+        state.config.gradeLevel = inferGradeLevel(state.config);
+            normalizeEssayGradingFlags(state.config);
         state.teacherEditorActiveSectionIdx = 0;
         safeSetStorage(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
         markUnsavedChanges(false);
@@ -1948,10 +2126,13 @@
         const newExam = {
           id: 'exam_' + generateId(6),
           title: 'Đề kiểm tra Tiếng Anh mới — Khối 10',
+          gradeLevel: '10_11',
           targetClass: '10A1',
           durationMinutes: 45,
           maxViolations: 3,
           lockReviewUntilEnd: true,
+        strictEssayCase: true,
+        strictEssayPeriod: true,
           updatedAt: new Date().toLocaleString('vi-VN'),
           sections: [
             {
@@ -2129,37 +2310,38 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(ex => {
+      grid.innerHTML = filtered.map((ex) => {
         const isCurrent = ex.id === state.currentExamId;
         const qCount = (ex.sections || []).reduce((s, sec) => s + (sec.questions || []).length, 0);
         const ptsSum = (ex.sections || []).reduce((s, sec) => s + (sec.questions || []).reduce((a, q) => a + (Number(q.points) || 0), 0), 0);
         return `
-          <div class="rounded-2xl border-2 p-4 flex flex-col justify-between gap-3 transition card-lift ${isCurrent ? 'border-indigo-600 bg-gradient-to-br from-indigo-50 via-white to-sky-50 shadow-md ring-2 ring-indigo-100' : 'border-slate-200 bg-white hover:border-indigo-300'}">
+          <div class="rounded-2xl border-2 p-4 flex flex-col justify-between gap-3 transition card-lift ${isCurrent ? 'border-indigo-600 bg-[#F3F7F4]/95 shadow-md ring-2 ring-indigo-200' : 'border-indigo-200/90 bg-slate-50/95 hover:border-indigo-400 hover:bg-[#EBF2EC]/70'}">
             <div class="space-y-1.5 cursor-pointer" onclick="selectExamFromLibrary('${escapeHTML(ex.id)}', false)">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isCurrent ? 'bg-[#9B2C2C] text-white' : 'bg-slate-100 text-slate-700'}">
                   ${isCurrent ? 'ĐANG CHỌN' : 'LỚP ' + escapeHTML(ex.targetClass || '---')}
                 </span>
                 <span class="text-[10px] font-bold text-slate-400">${escapeHTML(ex.durationMinutes || 45)} phút</span>
               </div>
               <h4 class="text-sm font-black text-slate-900 leading-snug line-clamp-2 hover:text-indigo-700">${escapeHTML(ex.title)}</h4>
               <div class="text-[11px] font-semibold text-slate-500 flex flex-wrap gap-x-2.5 gap-y-0.5">
+                <span><i class="fa-solid fa-graduation-cap text-violet-500 mr-1"></i>${escapeHTML(getGradeDisplayLabel(inferGradeLevel(ex)))}</span>
                 <span><i class="fa-solid fa-layer-group text-indigo-400 mr-1"></i>${(ex.sections || []).length} Sections</span>
                 <span><i class="fa-solid fa-list-ol text-emerald-500 mr-1"></i>${qCount} câu (${ptsSum.toFixed(2)}đ)</span>
                 <span><i class="fa-solid fa-users text-sky-500 mr-1"></i>${escapeHTML(ex.targetClass || '---')}</span>
               </div>
             </div>
             <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
-              <button type="button" onclick="selectExamFromLibrary('${escapeHTML(ex.id)}', true)" class="flex-1 py-1.5 px-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1">
+              <button type="button" onclick="selectExamFromLibrary('${escapeHTML(ex.id)}', true)" class="flex-1 py-1.5 px-2.5 rounded-xl bg-gradient-to-r from-[#1B4332] to-[#9B2C2C] hover:from-[#143326] hover:to-[#7F1D1D] text-white font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1">
                 <i class="fa-solid fa-play"></i> Khởi chạy thi
               </button>
-              <button type="button" onclick="selectExamFromLibrary('${escapeHTML(ex.id)}', false); switchTeacherSubTab('editor');" class="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-xs" title="Sửa đề">
+              <button type="button" onclick="selectExamFromLibrary('${escapeHTML(ex.id)}', false); switchTeacherSubTab('editor');" class="p-1.5 rounded-lg bg-slate-100 hover:bg-[#DCE9DF] text-slate-600 hover:text-indigo-700 text-xs" title="Sửa đề">
                 <i class="fa-solid fa-pen"></i>
               </button>
               <button type="button" onclick="duplicateExamInLibrary('${escapeHTML(ex.id)}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 text-xs" title="Nhân bản">
                 <i class="fa-regular fa-copy"></i>
               </button>
-              <button type="button" onclick="deleteExamFromLibrary('${escapeHTML(ex.id)}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 text-xs" title="Xóa đề">
+              <button type="button" onclick="deleteExamFromLibrary('${escapeHTML(ex.id)}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-[#EADBC8] text-slate-500 hover:text-rose-600 text-xs" title="Xóa đề">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -2197,22 +2379,36 @@
     }
 
     function syncSetupUI() {
-      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) {
+          el.value = val === null || val === undefined ? '' : val;
+        }
+      };
       const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+      const displayTitle = (state.config.title || '').trim() || 'English Proficiency Test';
+      const displayClass = (state.config.targetClass || '').trim() || '11A1';
 
       setVal('cfg-title', state.config.title);
       setVal('cfg-class', state.config.targetClass);
       setVal('cfg-duration', state.config.durationMinutes);
       setVal('cfg-max-violations', state.config.maxViolations);
+      normalizeEssayGradingFlags(state.config);
       setChk('cfg-lock-review', state.config.lockReviewUntilEnd);
+      setChk('cfg-strict-essay-case', state.config.strictEssayCase);
+      setChk('cfg-strict-essay-period', state.config.strictEssayPeriod);
+      setChk('editor-strict-essay-case', state.config.strictEssayCase);
+      setChk('editor-strict-essay-period', state.config.strictEssayPeriod);
+      updateStudentEssayRuleNotice();
 
       setVal('editor-exam-title', state.config.title);
       setVal('editor-exam-class', state.config.targetClass);
       setVal('editor-exam-duration', state.config.durationMinutes);
 
-      setTxt('live-current-exam-heading', `${state.config.title} — Lớp ${state.config.targetClass}`);
-      setTxt('student-exam-title-display', state.config.title);
+      setTxt('live-current-exam-heading', `${displayTitle} — Lớp ${displayClass}`);
+      setTxt('student-exam-title-display', displayTitle);
       setTxt('editor-section-count', String(state.config.sections.length));
 
       const totalQ = state.config.sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
@@ -2232,6 +2428,9 @@
       // Render colorful section preview pills on student entry (NO shuffle info shown)
       const pillsEl = document.getElementById('student-section-preview-pills');
       if (pillsEl) {
+        pillsEl.className = state.config.sections.length === 3
+          ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'
+          : 'grid grid-cols-2 sm:grid-cols-4 gap-2.5';
         pillsEl.innerHTML = state.config.sections.map((sec, idx) => {
           const th = getSectionTheme(idx);
           return `
@@ -2256,19 +2455,64 @@
     }
 
     function updateTeacherConfigFromInputs() {
-      state.config.title = (document.getElementById('cfg-title').value || '').trim() || 'English Proficiency Test';
-      state.config.targetClass = (document.getElementById('cfg-class').value || '').trim() || '11A1';
-      state.config.durationMinutes = Math.max(1, parseInt(document.getElementById('cfg-duration').value, 10) || 45);
-      state.config.maxViolations = Math.max(1, parseInt(document.getElementById('cfg-max-violations').value, 10) || 3);
-      state.config.lockReviewUntilEnd = document.getElementById('cfg-lock-review').checked;
+      const titleEl = document.getElementById('cfg-title');
+      const classEl = document.getElementById('cfg-class');
+      const durEl = document.getElementById('cfg-duration');
+      const maxVEl = document.getElementById('cfg-max-violations');
+      const lockEl = document.getElementById('cfg-lock-review');
+
+      if (titleEl) state.config.title = titleEl.value;
+      if (classEl) state.config.targetClass = classEl.value;
+      if (durEl) {
+        const parsedDur = parseInt(durEl.value, 10);
+        if (!isNaN(parsedDur) && parsedDur >= 1) state.config.durationMinutes = parsedDur;
+      }
+      if (maxVEl) {
+        const parsedV = parseInt(maxVEl.value, 10);
+        if (!isNaN(parsedV) && parsedV >= 1) state.config.maxViolations = parsedV;
+      }
+      const strictCaseEl = document.getElementById('cfg-strict-essay-case');
+      const strictPeriodEl = document.getElementById('cfg-strict-essay-period');
+      const essayRuleChanged =
+        (strictCaseEl && strictCaseEl.checked !== state.config.strictEssayCase) ||
+        (strictPeriodEl && strictPeriodEl.checked !== state.config.strictEssayPeriod);
+
+      if (lockEl) state.config.lockReviewUntilEnd = lockEl.checked;
+      if (strictCaseEl) state.config.strictEssayCase = strictCaseEl.checked;
+      if (strictPeriodEl) state.config.strictEssayPeriod = strictPeriodEl.checked;
       saveTeacherConfig();
+      if (essayRuleChanged) renderTeacherSections();
     }
 
     function syncEditorMetaInputs() {
-      state.config.title = (document.getElementById('editor-exam-title').value || '').trim() || 'English Proficiency Test';
-      state.config.targetClass = (document.getElementById('editor-exam-class').value || '').trim() || '11A1';
-      state.config.durationMinutes = Math.max(1, parseInt(document.getElementById('editor-exam-duration').value, 10) || 45);
+      const titleEl = document.getElementById('editor-exam-title');
+      const classEl = document.getElementById('editor-exam-class');
+      const durEl = document.getElementById('editor-exam-duration');
+      const edCaseEl = document.getElementById('editor-strict-essay-case');
+      const edPeriodEl = document.getElementById('editor-strict-essay-period');
+      const essayRuleChanged =
+        (edCaseEl && edCaseEl.checked !== state.config.strictEssayCase) ||
+        (edPeriodEl && edPeriodEl.checked !== state.config.strictEssayPeriod);
+
+      if (titleEl) state.config.title = titleEl.value;
+      if (classEl) state.config.targetClass = classEl.value;
+      if (durEl) {
+        const parsedDur = parseInt(durEl.value, 10);
+        if (!isNaN(parsedDur) && parsedDur >= 1) state.config.durationMinutes = parsedDur;
+      }
+      if (edCaseEl) state.config.strictEssayCase = edCaseEl.checked;
+      if (edPeriodEl) state.config.strictEssayPeriod = edPeriodEl.checked;
       saveTeacherConfig();
+      if (essayRuleChanged) renderTeacherSections();
+    }
+
+    function normalizeTeacherConfig() {
+      state.config.title = (state.config.title || '').trim() || 'English Proficiency Test';
+      state.config.targetClass = (state.config.targetClass || '').trim() || '11A1';
+      state.config.durationMinutes = Math.max(1, parseInt(state.config.durationMinutes, 10) || 45);
+      state.config.maxViolations = Math.max(1, parseInt(state.config.maxViolations, 10) || 3);
+      safeSetStorage(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+      syncSetupUI();
     }
 
     function switchSetupTab(tab) {
@@ -2282,6 +2526,7 @@
       if (stuSec) stuSec.classList.toggle('hidden', tab !== 'student');
       if (teaSec) teaSec.classList.toggle('hidden', tab !== 'teacher');
       if (staSec) staSec.classList.toggle('hidden', tab !== 'stats');
+      document.body.classList.toggle('teacher-view-active', tab === 'teacher');
 
       // 3 Distinct Colors for 3 Main Tabs
       if (btnStu) {
@@ -2291,12 +2536,12 @@
       }
       if (btnTea) {
         btnTea.className = tab === 'teacher'
-          ? 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-          : 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100';
+          ? 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-[#1B4332] to-[#9B2C2C] text-white shadow-md shadow-indigo-500/25'
+          : 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-[#F3F7F4] text-indigo-800 border border-indigo-200 hover:bg-[#DCE9DF]';
       }
       if (btnSta) {
         btnSta.className = tab === 'stats'
-          ? 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow-md shadow-amber-500/25'
+          ? 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-[#9B2C2C] text-white shadow-md shadow-amber-500/25'
           : 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100';
       }
 
@@ -2312,17 +2557,19 @@
       const edDiv = document.getElementById('teacher-sub-editor');
       const btnLive = document.getElementById('teacher-subbtn-live');
       const btnEd = document.getElementById('teacher-subbtn-editor');
+      const activeCls = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1B4332] text-white shadow-md transition flex items-center gap-1.5';
+      const idleCls = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5';
       if (sub === 'editor') {
         liveDiv.classList.add('hidden');
         edDiv.classList.remove('hidden');
-        btnEd.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 transition flex items-center gap-1.5';
-        btnLive.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100/90 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-1.5';
+        btnEd.className = activeCls;
+        btnLive.className = idleCls;
         renderTeacherSections();
       } else {
         edDiv.classList.add('hidden');
         liveDiv.classList.remove('hidden');
-        btnLive.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 transition flex items-center gap-1.5';
-        btnEd.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100/90 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-1.5';
+        btnLive.className = activeCls;
+        btnEd.className = idleCls;
         renderSavedExamLibrary();
       }
     }
@@ -2347,6 +2594,12 @@
       document.getElementById('view-exam').classList.toggle('hidden', viewName !== 'exam');
       document.getElementById('view-result').classList.toggle('hidden', viewName !== 'result');
       document.body.classList.toggle('exam-protected', viewName === 'exam');
+      if (viewName !== 'setup') {
+        document.body.classList.remove('teacher-view-active');
+      } else {
+        const teaSec = document.getElementById('setup-tab-teacher');
+        document.body.classList.toggle('teacher-view-active', Boolean(teaSec && !teaSec.classList.contains('hidden')));
+      }
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
@@ -2418,6 +2671,8 @@
         durationMinutes: state.config.durationMinutes,
         maxViolations: state.config.maxViolations,
         lockReviewUntilEnd: state.config.lockReviewUntilEnd,
+        strictEssayCase: state.config.strictEssayCase !== false,
+        strictEssayPeriod: state.config.strictEssayPeriod !== false,
         sections: state.config.sections
       };
     }
@@ -2561,12 +2816,12 @@
           type="button"
           onclick="copySpecificUnlockPin('${escapeHTML(item.code)}')"
           title="Nhấn để sao chép mã ${escapeHTML(item.code)}"
-          class="group relative p-2.5 rounded-xl border-2 text-center transition card-lift ${item.isNew ? 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200 shadow-sm' : 'bg-white border-amber-300 hover:border-indigo-400 shadow-inner'}"
+          class="group relative p-2.5 rounded-xl border-2 text-center transition card-lift ${item.isNew ? 'bg-emerald-600 border-emerald-700 text-white shadow-md ring-2 ring-emerald-300' : 'bg-white border-teal-300 hover:border-teal-600 shadow-sm'}"
         >
-          ${item.isNew ? '<span class="absolute -top-2 -right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black uppercase shadow animate-pulse">MỚI</span>' : ''}
-          <div class="text-[9px] font-extrabold uppercase text-slate-400">Mã #${idx + 1}</div>
-          <div class="font-mono text-base sm:text-lg font-black tracking-[0.18em] ${item.isNew ? 'text-emerald-700' : 'text-red-700'} group-hover:text-indigo-700 mt-0.5">${escapeHTML(item.code)}</div>
-          <div class="text-[9px] font-bold text-slate-400 group-hover:text-indigo-600 mt-0.5"><i class="fa-regular fa-copy mr-0.5"></i>Copy</div>
+          ${item.isNew ? '<span class="absolute -top-2 -right-1.5 px-1.5 py-0.5 rounded-full bg-[#1B4332] text-white text-[9px] font-black uppercase shadow animate-pulse">MỚI</span>' : ''}
+          <div class="text-[9px] font-extrabold uppercase ${item.isNew ? 'text-emerald-100' : 'text-teal-600'}">Mã #${idx + 1}</div>
+          <div class="font-mono text-base sm:text-lg font-black tracking-[0.18em] ${item.isNew ? 'text-white' : 'text-teal-950 group-hover:text-teal-700'} mt-0.5">${escapeHTML(item.code)}</div>
+          <div class="text-[9px] font-bold ${item.isNew ? 'text-emerald-100' : 'text-slate-400 group-hover:text-teal-700'} mt-0.5"><i class="fa-regular fa-copy mr-0.5"></i>Copy</div>
         </button>
       `).join('');
 
@@ -2578,10 +2833,10 @@
         } else {
           historyEl.classList.remove('hidden');
           historyEl.innerHTML = `
-            <div class="text-[10px] font-extrabold uppercase text-amber-900/80">Mã vừa được học sinh sử dụng (đã tự động thay bằng mã mới):</div>
+            <div class="text-[10px] font-extrabold uppercase text-teal-900/80">Mã vừa được học sinh sử dụng (đã tự động thay bằng mã mới):</div>
             <div class="flex flex-wrap gap-1.5">
               ${used.map(u => `
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/90 border border-amber-200 text-[10px] font-bold text-slate-600">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-teal-200 text-[10px] font-bold text-slate-600">
                   <span class="font-mono line-through text-rose-500">${escapeHTML(u.code)}</span>
                   <span>→ ${escapeHTML(u.studentName)} (${escapeHTML(u.className || '---')}) lúc ${escapeHTML(u.usedAt)}</span>
                 </span>
@@ -2646,7 +2901,7 @@
     }
 
     function teacherCreateLiveRoom() {
-      updateTeacherConfigFromInputs();
+      normalizeTeacherConfig();
       const ts = state.teacherSession;
       if (ts.bc) { try { ts.bc.close(); } catch (e) {} }
       if (ts.peer) { try { ts.peer.destroy(); } catch (e) {} }
@@ -3042,16 +3297,16 @@
         const active = val === state.teacherSession.rosterFilter;
         if (val === 'CHEAT') {
           btn.className = active
-            ? 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-rose-600 text-white shadow-sm'
-            : 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100';
+            ? 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#9B2C2C] text-white shadow-sm'
+            : 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FAF6EE] text-rose-700 hover:bg-[#EADBC8]';
         } else if (val === 'SUBMITTED') {
           btn.className = active
             ? 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm'
             : 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100';
         } else {
           btn.className = active
-            ? 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm'
-            : 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50';
+            ? 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-700 text-white shadow-sm'
+            : 'roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-sky-50';
         }
       });
       updateTeacherLiveControlUI();
@@ -3101,7 +3356,7 @@
 
       const logsHtml = logs.length
         ? logs.map(l => `
-            <div class="px-3 py-2 rounded-xl font-mono text-[11px] ${l.level === 'error' ? 'bg-rose-50 border border-rose-200 text-rose-800 font-bold' : 'bg-slate-50 border border-slate-200 text-slate-600'}">
+            <div class="px-3 py-2 rounded-xl font-mono text-[11px] ${l.level === 'error' ? 'bg-[#FAF6EE] border border-rose-200 text-rose-800 font-bold' : 'bg-slate-50 border border-slate-200 text-slate-600'}">
               [${escapeHTML(l.time)}] ${escapeHTML(l.message)}
             </div>
           `).join('')
@@ -3114,7 +3369,7 @@
             <div class="text-[11px] font-bold text-slate-500">Cập nhật gần nhất: <strong class="text-slate-800">${escapeHTML(stu.updatedAt || '---')}</strong></div>
           </div>
           ${stu.status === 'LOCKED_CHEAT'
-            ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(stu.studentId)}'); closeLiveStudentDetailModal();" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow"><i class="fa-solid fa-unlock mr-1"></i> Mở khóa bài làm ngay</button>`
+            ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(stu.studentId)}'); closeLiveStudentDetailModal();" class="px-3.5 py-2 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs shadow"><i class="fa-solid fa-unlock mr-1"></i> Mở khóa bài làm ngay</button>`
             : ''
           }
         </div>
@@ -3243,9 +3498,9 @@
 
       const statusMeta = {
         WAITING: { text: 'Phòng chờ', cls: 'bg-amber-100 text-amber-800' },
-        IN_EXAM: { text: 'Đang làm bài', cls: 'bg-indigo-100 text-indigo-800' },
+        IN_EXAM: { text: 'Đang làm bài', cls: 'bg-[#E6EFE8] text-indigo-800' },
         SUBMITTED: { text: 'Đã nộp bài', cls: 'bg-emerald-100 text-emerald-800' },
-        LOCKED_CHEAT: { text: 'Bị khóa vi phạm', cls: 'bg-rose-100 text-rose-800' }
+        LOCKED_CHEAT: { text: 'Bị khóa vi phạm', cls: 'bg-[#F3E9DB] text-rose-800' }
       };
 
       tbody.innerHTML = filtered.map(stu => {
@@ -3254,13 +3509,13 @@
         const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
         const pct = getStudentPct(stu);
         const barColor = stu.status === 'LOCKED_CHEAT'
-          ? 'bg-rose-500'
+          ? 'bg-[#A94438]'
           : stu.status === 'SUBMITTED'
             ? 'bg-emerald-500'
-            : 'bg-gradient-to-r from-indigo-600 to-sky-500';
+            : 'bg-gradient-to-r from-[#1B4332] to-sky-500';
 
         return `
-          <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-rose-50/40' : ''}">
+          <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/70' : ''}">
             <td class="px-3.5 py-3">
               <div class="font-bold text-slate-900">${escapeHTML(stu.name)}</div>
               <div class="text-[10px] font-semibold text-slate-500">Lớp ${escapeHTML(stu.className)} • ${escapeHTML(stu.updatedAt || '')}</div>
@@ -3284,17 +3539,17 @@
               </div>
             </td>
             <td class="px-3.5 py-3 text-center">
-              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-mono text-[11px] font-black ${(stu.violations || 0) > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${state.config.maxViolations}</span>
+              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-mono text-[11px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${state.config.maxViolations}</span>
               ${stu.latestViolation ? `<div class="text-[9px] text-rose-600 font-bold truncate max-w-[115px] mx-auto mt-0.5" title="${escapeHTML(stu.latestViolation)}">${escapeHTML(classifyViolationReason(stu.latestViolation))}</div>` : ''}
             </td>
             <td class="px-3.5 py-3 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
             <td class="px-3.5 py-3 text-right">
               <div class="inline-flex items-center justify-end gap-1.5">
-                <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px]" title="Xem chi tiết tiến độ & nhật ký">
+                <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[11px]" title="Xem chi tiết tiến độ & nhật ký">
                   <i class="fa-solid fa-magnifying-glass-chart"></i>
                 </button>
                 ${stu.status === 'LOCKED_CHEAT'
-                  ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(stu.studentId)}')" class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px]"><i class="fa-solid fa-unlock"></i> Mở khóa</button>`
+                  ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(stu.studentId)}')" class="px-2.5 py-1 rounded-lg bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-[11px]"><i class="fa-solid fa-unlock"></i> Mở khóa</button>`
                   : ''
                 }
               </div>
@@ -3322,7 +3577,7 @@
             catCounts[c] = (catCounts[c] || 0) + 1;
           });
           catEl.innerHTML = Object.entries(catCounts).map(([cat, cnt]) => `
-            <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800">${escapeHTML(cat)}: ${cnt}</span>
+            <span class="px-2 py-0.5 rounded-md bg-[#F3E9DB] text-rose-800">${escapeHTML(cat)}: ${cnt}</span>
           `).join('');
         }
       }
@@ -3343,24 +3598,24 @@
         const stuObj = ts.roster && ts.roster[rep.studentId];
         const stillLocked = stuObj && stuObj.status === 'LOCKED_CHEAT';
         return `
-          <div class="p-3 rounded-2xl border ${rep.locked ? 'bg-rose-100/80 border-rose-300' : 'bg-white border-rose-200'} shadow-sm space-y-1.5">
+          <div class="p-3 rounded-2xl border ${rep.locked ? 'bg-[#F3E9DB]/85 border-rose-300' : 'bg-white border-rose-200'} shadow-sm space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="font-extrabold text-xs text-slate-900 truncate">
                 ${escapeHTML(rep.studentName)} <span class="font-semibold text-slate-500">(${escapeHTML(rep.className)})</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${rep.locked ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-900'}">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${rep.locked ? 'bg-[#9B2C2C] text-white' : 'bg-amber-100 text-amber-900'}">
                 ${rep.locked ? `KHÓA ${rep.count}/${rep.maxViolations}` : `Lần ${rep.count}/${rep.maxViolations}`}
               </span>
             </div>
             <div class="text-[11px] font-semibold text-rose-900 leading-snug">
-              <span class="px-1.5 py-0.5 rounded bg-rose-200/70 text-rose-900 font-extrabold text-[10px] mr-1">${escapeHTML(rep.category)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-[#E8D8C3]/80 text-rose-900 font-extrabold text-[10px] mr-1">${escapeHTML(rep.category)}</span>
               ${escapeHTML(rep.reason)}
             </div>
             <div class="flex items-center justify-between pt-1 text-[10px] text-slate-500">
               <span class="font-mono"><i class="fa-regular fa-clock mr-0.5"></i>${escapeHTML(rep.time)}</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(rep.studentId)}')" class="text-indigo-700 hover:underline font-bold">Xem HS</button>
-                ${stillLocked ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(rep.studentId)}')" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold">Mở khóa</button>` : ''}
+                ${stillLocked ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(rep.studentId)}')" class="px-2 py-0.5 rounded bg-[#9B2C2C] text-white font-bold">Mở khóa</button>` : ''}
               </div>
             </div>
           </div>
@@ -3475,7 +3730,7 @@
             <button
               type="button"
               onclick="selectArchiveSession('${escapeHTML(sess.sessionId)}')"
-              class="w-full text-left p-4 rounded-2xl border-2 transition-all card-lift ${isSel ? 'border-indigo-600 bg-gradient-to-br from-indigo-50 via-white to-sky-50 shadow-md ring-2 ring-indigo-100' : 'border-white/90 bg-white/90 hover:border-indigo-200'}"
+              class="w-full text-left p-4 rounded-2xl border-2 transition-all card-lift ${isSel ? 'border-sky-600 bg-gradient-to-br from-sky-100/95 via-sky-50 to-emerald-50/85 shadow-md ring-2 ring-sky-200' : 'border-sky-200/80 bg-sky-50/80 hover:border-sky-400'}"
             >
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusBadge}">${escapeHTML(sess.status)} • ${escapeHTML(sess.targetClass || 'All')}</span>
@@ -3537,13 +3792,13 @@
               <button type="button" onclick="exportSessionExcel('${escapeHTML(activeSess.sessionId)}', 'student_share')" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
                 <i class="fa-solid fa-table"></i> Excel Gửi HS
               </button>
-              <button type="button" onclick="exportSessionHTML('${escapeHTML(activeSess.sessionId)}', 'full')" class="px-3 py-2 rounded-xl bg-violet-500 hover:bg-violet-600 text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
+              <button type="button" onclick="exportSessionHTML('${escapeHTML(activeSess.sessionId)}', 'full')" class="px-3 py-2 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs shadow transition flex items-center gap-1.5">
                 <i class="fa-solid fa-file-code"></i> HTML GV
               </button>
-              <button type="button" onclick="exportSessionHTML('${escapeHTML(activeSess.sessionId)}', 'student_share')" class="px-3 py-2 rounded-xl bg-white text-indigo-900 hover:bg-indigo-50 font-extrabold text-xs shadow transition flex items-center gap-1.5">
+              <button type="button" onclick="exportSessionHTML('${escapeHTML(activeSess.sessionId)}', 'student_share')" class="px-3 py-2 rounded-xl bg-white text-indigo-900 hover:bg-[#EBF2EC] font-extrabold text-xs shadow transition flex items-center gap-1.5">
                 <i class="fa-solid fa-paper-plane"></i> HTML Gửi HS
               </button>
-              <button type="button" onclick="deleteArchiveSession('${escapeHTML(activeSess.sessionId)}')" class="px-2.5 py-2 rounded-xl bg-rose-500/85 hover:bg-rose-600 text-white font-bold text-xs transition" title="Xóa ca thi này">
+              <button type="button" onclick="deleteArchiveSession('${escapeHTML(activeSess.sessionId)}')" class="px-2.5 py-2 rounded-xl bg-[#A94438]/90 hover:bg-[#7F1D1D] text-white font-bold text-xs transition" title="Xóa ca thi này">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -3551,7 +3806,7 @@
 
           <div class="p-5 space-y-5">
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-              <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
+              <div class="p-3 rounded-2xl bg-[#F3F7F4] border border-indigo-200 text-center">
                 <div class="text-[10px] font-bold text-indigo-700 uppercase">Thí sinh</div>
                 <div class="text-lg font-black text-indigo-950">${students.length}</div>
               </div>
@@ -3567,11 +3822,11 @@
                 <div class="text-[10px] font-bold text-amber-700 uppercase">Thấp nhất</div>
                 <div class="text-lg font-black text-amber-900">${scored.length ? minScore.toFixed(2) : '---'}</div>
               </div>
-              <div class="p-3 rounded-2xl bg-violet-50 border border-violet-200 text-center">
+              <div class="p-3 rounded-2xl bg-[#F4F1EA] border border-violet-200 text-center">
                 <div class="text-[10px] font-bold text-violet-700 uppercase">Đạt (≥5.0)</div>
                 <div class="text-lg font-black text-violet-900">${scored.length ? passRate + '%' : '---'}</div>
               </div>
-              <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+              <div class="p-3 rounded-2xl bg-[#FAF6EE] border border-rose-200 text-center">
                 <div class="text-[10px] font-bold text-rose-700 uppercase">Tổng vi phạm</div>
                 <div class="text-lg font-black text-rose-700">${totalViolations}</div>
               </div>
@@ -3584,7 +3839,7 @@
                   { label: 'Giỏi (8.0 – 10.0)', count: bandGioi, color: 'bg-emerald-500' },
                   { label: 'Khá (6.5 – 7.99)', count: bandKha, color: 'bg-sky-500' },
                   { label: 'Trung bình (5.0 – 6.49)', count: bandTB, color: 'bg-amber-500' },
-                  { label: 'Chưa đạt (< 5.0)', count: bandYeu, color: 'bg-rose-500' }
+                  { label: 'Chưa đạt (< 5.0)', count: bandYeu, color: 'bg-[#A94438]' }
                 ].map(b => {
                   const p = Math.round((b.count / denom) * 100);
                   return `
@@ -3628,7 +3883,7 @@
                   </thead>
                   <tbody class="divide-y divide-slate-100 bg-white">
                     ${students.length ? students.map((stu, idx) => `
-                      <tr class="hover:bg-indigo-50/40">
+                      <tr class="hover:bg-[#EBF2EC]/70">
                         <td class="px-3.5 py-2.5 font-mono text-slate-500">${idx + 1}</td>
                         <td class="px-3.5 py-2.5 font-bold text-slate-900">${escapeHTML(stu.name)}</td>
                         <td class="px-3.5 py-2.5 text-slate-600">${escapeHTML(stu.className)}</td>
@@ -3637,7 +3892,7 @@
                         <td class="px-3.5 py-2.5 text-center font-mono text-slate-600">${stu.timeSpentSec ? formatDuration(stu.timeSpentSec) : '---'}</td>
                         <td class="px-3.5 py-2.5 text-center font-mono font-bold ${(stu.violations || 0) > 0 ? 'text-rose-600' : 'text-slate-400'}">${stu.violations || 0}</td>
                         <td class="px-3.5 py-2.5 text-right">
-                          <button type="button" onclick="openStatsStudentModal('${escapeHTML(activeSess.sessionId)}', ${idx})" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px]">Xem</button>
+                          <button type="button" onclick="openStatsStudentModal('${escapeHTML(activeSess.sessionId)}', ${idx})" class="px-2.5 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[11px]">Xem</button>
                         </td>
                       </tr>
                     `).join('') : '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Chưa có thí sinh nào trong ca thi này.</td></tr>'}
@@ -3690,7 +3945,7 @@
         : '<div class="text-slate-400 italic">Chưa có chi tiết từng Section.</div>';
 
       const logsHtml = (stu.logs || []).length
-        ? stu.logs.map(l => `<div class="px-2.5 py-1 rounded bg-slate-50 font-mono text-[11px] ${l.level === 'error' ? 'text-rose-700 bg-rose-50' : 'text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
+        ? stu.logs.map(l => `<div class="px-2.5 py-1 rounded bg-slate-50 font-mono text-[11px] ${l.level === 'error' ? 'text-rose-700 bg-[#FAF6EE]' : 'text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
         : '<div class="text-slate-400 italic">Không có nhật ký giám sát.</div>';
 
       body.innerHTML = `
@@ -3882,20 +4137,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${isStudentShare ? 'Bảng Điểm Gửi Học Sinh' : 'Báo Cáo Thống Kê'} — ${escapeHTML(sess.examTitle)}</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f4f5f0; color: #0f172a; margin: 0; padding: 24px; }
   .wrap { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 30px rgba(15,23,42,.08); }
-  .hero { background: linear-gradient(125deg, #312e81, #4f46e5, #0284c7); color: #fff; padding: 24px 28px; }
+  .hero { background: linear-gradient(125deg, #1B4332, #2D6A4F, #9B2C2C); color: #fff; padding: 24px 28px; }
   .hero h1 { margin: 6px 0 4px; font-size: 22px; }
   .hero p { margin: 0; font-size: 13px; opacity: .9; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 20px 28px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 20px 28px; background: #f6f7f2; border-bottom: 1px solid #e2e8f0; }
   .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; text-align: center; }
   .kpi .lbl { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; }
   .kpi .val { font-size: 22px; font-weight: 800; color: #312e81; margin-top: 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { background: #f1f5f9; color: #475569; text-transform: uppercase; font-size: 11px; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+  th { background: #edf1ec; color: #475569; text-transform: uppercase; font-size: 11px; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
   td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; }
-  tr:hover td { background: #f8fafc; }
-  .foot { padding: 16px 28px; text-align: center; font-size: 12px; color: #475569; background: #f8fafc; border-top: 1px solid #e2e8f0; font-weight: 600; }
+  tr:hover td { background: #f6f7f2; }
+  .foot { padding: 16px 28px; text-align: center; font-size: 12px; color: #475569; background: #f6f7f2; border-top: 1px solid #e2e8f0; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -3940,6 +4195,126 @@
     /* =====================================================================
        H. TEACHER EXAM BANK EDITOR (DYNAMIC SECTIONS, 2-LINE ESSAY, WORD IMPORT)
        ===================================================================== */
+    function getGradeDisplayLabel(grade) {
+      return String(grade) === '12' ? 'Khối 12' : 'Khối 10 & 11';
+    }
+
+    function inferGradeLevel(cfg) {
+      const raw = cfg && cfg.gradeLevel !== undefined ? String(cfg.gradeLevel) : '';
+      if (raw === '12') return '12';
+      if (raw === '10_11' || raw === '10' || raw === '11') return '10_11';
+      const cls = String((cfg && cfg.targetClass) || '').trim();
+      const title = String((cfg && cfg.title) || '');
+      if (/^12\b/.test(cls) || /(?:Khối|Grade)\s*12\b/i.test(title)) return '12';
+      return '10_11';
+    }
+
+    function isSection4Transformation(sec, idx) {
+      if (!sec) return false;
+      const id = String(sec.id || '').toLowerCase();
+      const title = String(sec.title || '').toLowerCase();
+      const allEssay = Array.isArray(sec.questions) && sec.questions.length > 0 && sec.questions.every(q => q.type === 'essay');
+      return id === 'sec_transformation' || id.startsWith('sec_trans') || title.includes('sentence transformation') || (idx === 3 && allEssay);
+    }
+
+    function applyGradeStructureToSections(grade) {
+      if (grade === '12') {
+        const sec4Idx = state.config.sections.findIndex((sec, idx) => isSection4Transformation(sec, idx));
+        if (sec4Idx !== -1 && state.config.sections.length > 1) {
+          state.config.archivedSection4 = deepClone(state.config.sections[sec4Idx]);
+          state.config.sections.splice(sec4Idx, 1);
+        }
+        state.teacherEditorActiveSectionIdx = Math.min(
+          state.teacherEditorActiveSectionIdx,
+          Math.max(0, state.config.sections.length - 1)
+        );
+      } else {
+        const hasSec4 = state.config.sections.some((sec, idx) => isSection4Transformation(sec, idx));
+        if (!hasSec4) {
+          const restored = state.config.archivedSection4
+            ? deepClone(state.config.archivedSection4)
+            : getDefaultExamSections()[3];
+          state.config.sections.push(restored);
+        }
+      }
+    }
+
+    function selectExamGradeLevel(grade) {
+      const normalized = String(grade) === '12' ? '12' : '10_11';
+      state.config.gradeLevel = normalized;
+
+      const curClass = String(state.config.targetClass || '').trim();
+      if (normalized === '12') {
+        if (/^(10|11)([A-Za-z0-9]*)$/.test(curClass)) {
+          state.config.targetClass = curClass.replace(/^(10|11)/, '12');
+        } else if (!curClass) {
+          state.config.targetClass = '12A1';
+        }
+      } else {
+        if (/^12([A-Za-z0-9]*)$/.test(curClass)) {
+          state.config.targetClass = curClass.replace(/^12/, '11');
+        } else if (!curClass) {
+          state.config.targetClass = '11A1';
+        }
+      }
+
+      applyGradeStructureToSections(normalized);
+      saveTeacherConfig();
+      renderTeacherSections();
+
+      if (normalized === '12') {
+        showToast('Đã chọn Khối 12: Bỏ Section 4 (Sentence Transformation), giữ lại Sections 1 → 3.', 'info');
+      } else {
+        showToast('Đã chọn Khối 10 & 11: Giữ nguyên đầy đủ các Section (bao gồm Section 4).', 'success');
+      }
+    }
+
+    function renderGradeLevelGrid() {
+      const grid = document.getElementById('teacher-editor-grade-grid');
+      const hint = document.getElementById('editor-grade-hint');
+      if (!grid) return;
+
+      const curGrade = inferGradeLevel(state.config);
+      state.config.gradeLevel = curGrade;
+
+      const grades = [
+        { id: '10_11', label: 'Khối 10 & 11', icon: 'fa-book-open' },
+        { id: '12', label: 'Khối 12', icon: 'fa-award' }
+      ];
+
+      if (hint) {
+        hint.textContent = curGrade === '12'
+          ? `Khối 12 • Bỏ Section 4 (${state.config.sections.length} Sections)`
+          : `Khối 10 & 11 • Đầy đủ ${state.config.sections.length} Sections`;
+        hint.className = 'px-2.5 py-1 rounded-full bg-[#E8EFE9] text-purple-900 border border-purple-200 text-[11px] font-extrabold';
+      }
+
+      grid.innerHTML = grades.map(g => {
+        const active = g.id === curGrade;
+        return `
+          <button
+            type="button"
+            onclick="selectExamGradeLevel('${g.id}')"
+            class="w-full px-4 py-3.5 rounded-2xl border-2 transition card-lift flex items-center justify-between gap-3 ${
+              active
+                ? 'border-purple-700 bg-[#2D6A4F] text-white shadow-lg ring-2 ring-purple-300'
+                : 'border-purple-200 bg-white text-slate-900 hover:border-purple-400 hover:bg-[#F3F7F4] shadow-sm'
+            }"
+          >
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 ${
+                active ? 'bg-white/20 text-white' : 'bg-[#E8EFE9] text-purple-700'
+              }">
+                <i class="fa-solid ${g.icon}"></i>
+              </span>
+              <span class="text-sm sm:text-base font-black ${active ? 'text-white' : 'text-slate-900'}">${g.label}</span>
+            </div>
+            ${active ? '<i class="fa-solid fa-circle-check text-white text-base shrink-0"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
     function selectTeacherEditorSection(sIdx) {
       state.teacherEditorActiveSectionIdx = Math.max(0, Math.min(sIdx, state.config.sections.length - 1));
       renderTeacherSections();
@@ -3949,6 +4324,11 @@
       const grid = document.getElementById('teacher-editor-section-grid');
       const container = document.getElementById('teacher-sections-container');
       if (!grid || !container) return;
+
+      renderGradeLevelGrid();
+      grid.className = state.config.sections.length === 3
+        ? 'grid grid-cols-1 sm:grid-cols-3 gap-3'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3';
 
       if (state.teacherEditorActiveSectionIdx >= state.config.sections.length) {
         state.teacherEditorActiveSectionIdx = Math.max(0, state.config.sections.length - 1);
@@ -3962,13 +4342,13 @@
           <button
             type="button"
             onclick="selectTeacherEditorSection(${idx})"
-            class="text-left p-3.5 rounded-2xl border-2 transition card-lift ${active ? th.activeCard : th.idleCard}"
+            class="text-left p-3.5 rounded-2xl border-2 transition card-lift ${active ? th.editorActiveCard : th.editorIdleCard}"
           >
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${active ? th.badgeActive : th.badgeIdle}">SECTION ${idx + 1}</span>
-              <span class="text-[11px] font-extrabold ${th.accentText}">${sec.questions.length} câu • ${pts.toFixed(2)}đ</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${active ? 'bg-white/20 text-white' : th.badgeIdle}">SECTION ${idx + 1}</span>
+              <span class="text-[11px] font-extrabold ${active ? 'text-white/95' : th.accentText}">${sec.questions.length} câu • ${pts.toFixed(2)}đ</span>
             </div>
-            <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${escapeHTML(sec.title)}</div>
+            <div class="text-xs sm:text-sm font-black ${active ? 'text-white' : 'text-slate-900'} truncate">${escapeHTML(sec.title)}</div>
           </button>
         `;
       }).join('');
@@ -3985,8 +4365,8 @@
         : '';
 
       container.innerHTML = `
-        <div class="bg-white rounded-3xl shadow-sm border-2 border-slate-200 overflow-hidden">
-          <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 space-y-3">
+        <div class="${th.contentBg} teacher-surface rounded-3xl border-2 ${th.contentBorder} ${th.editorTopBorder} overflow-hidden">
+          <div class="${th.headerBg} px-5 py-4 border-b ${th.contentBorder} space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex-1 min-w-[240px] space-y-2">
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -3998,14 +4378,14 @@
                   <div class="flex items-center gap-1 ml-auto sm:ml-2">
                     <button type="button" onclick="moveSectionOrder(${sIdx}, -1)" ${sIdx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-600 disabled:opacity-35 text-[11px]" title="Chuyển lên"><i class="fa-solid fa-arrow-up"></i></button>
                     <button type="button" onclick="moveSectionOrder(${sIdx}, 1)" ${sIdx === state.config.sections.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-600 disabled:opacity-35 text-[11px]" title="Chuyển xuống"><i class="fa-solid fa-arrow-down"></i></button>
-                    <button type="button" onclick="deleteSectionAt(${sIdx})" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold" title="Xóa Section"><i class="fa-solid fa-trash"></i></button>
+                    <button type="button" onclick="deleteSectionAt(${sIdx})" class="px-2 py-0.5 rounded bg-[#FAF6EE] hover:bg-[#EADBC8] border border-rose-200 text-rose-700 text-[11px] font-bold" title="Xóa Section"><i class="fa-solid fa-trash"></i></button>
                   </div>
                 </div>
                 <input type="text" value="${escapeHTML(sec.title)}" onchange="updateSectionField(${sIdx}, 'title', this.value); renderTeacherSections();" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-extrabold text-sm text-slate-900 bg-white" placeholder="Tên phần thi..." />
                 <input type="text" value="${escapeHTML(sec.instruction)}" onchange="updateSectionField(${sIdx}, 'instruction', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600 bg-white" placeholder="Hướng dẫn làm bài (Tiếng Anh)..." />
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="addQuestionToSection(${sIdx}, 'mcq')" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs">+ Câu MCQ</button>
+                <button type="button" onclick="addQuestionToSection(${sIdx}, 'mcq')" class="px-3 py-1.5 rounded-lg bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-xs">+ Câu MCQ</button>
                 <button type="button" onclick="addQuestionToSection(${sIdx}, 'essay')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">+ Câu Tự luận</button>
               </div>
             </div>
@@ -4024,7 +4404,7 @@
               <div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <span class="font-bold text-slate-600">Đặt điểm cả Section:</span>
                 ${pointPresets.map(pt => `
-                  <button type="button" onclick="applyPointsToWholeSection(${sIdx}, ${pt})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-slate-300 text-slate-700 font-bold text-[11px] transition">${pt}đ</button>
+                  <button type="button" onclick="applyPointsToWholeSection(${sIdx}, ${pt})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#9B2C2C] hover:text-white border border-slate-300 text-slate-700 font-bold text-[11px] transition">${pt}đ</button>
                 `).join('')}
               </div>
             </div>
@@ -4041,11 +4421,11 @@
               ${sec.questions.map((q, qIdx) => {
                 const essayParts = q.type === 'essay' ? getEssayDisplayParts(q) : null;
                 return `
-                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+                <div class="p-4 rounded-2xl border-2 ${th.questionBorder} bg-white shadow-sm space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold ${q.type === 'essay' ? 'bg-amber-100 text-amber-900' : sec.isCloze ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
-                        ${sec.isCloze ? `Blank (${q.blankNum || qIdx + 1}) • Cloze` : `Câu ${qIdx + 1} • ${q.type === 'essay' ? 'Tự luận (Chấm HOA/thường & dấu chấm)' : 'Trắc nghiệm (MCQ)'}`}
+                      <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold ${th.qBadge}">
+                        ${sec.isCloze ? `Blank (${q.blankNum || qIdx + 1}) • Cloze` : `Câu ${qIdx + 1} • ${q.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm (MCQ)'}`}
                       </span>
                       ${sec.isCloze ? `
                         <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
@@ -4057,40 +4437,40 @@
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="text-[11px] font-bold text-slate-600">Điểm:</span>
                       ${pointPresets.map(pt => `
-                        <button type="button" onclick="updateQuestionField(${sIdx}, ${qIdx}, 'points', ${pt}); renderTeacherSections();" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold border transition ${Number(q.points) === pt ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}">${pt}</button>
+                        <button type="button" onclick="updateQuestionField(${sIdx}, ${qIdx}, 'points', ${pt}); renderTeacherSections();" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold border transition ${Number(q.points) === pt ? 'bg-[#9B2C2C] text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400'}">${pt}</button>
                       `).join('')}
                       <input type="number" step="0.05" min="0.1" value="${q.points}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'points', parseFloat(this.value) || 0.5); renderTeacherSections();" class="w-16 px-2 py-0.5 rounded-md border border-slate-300 text-xs font-bold bg-white" title="Điểm tùy chỉnh" />
                       <button type="button" onclick="deleteQuestionFromSection(${sIdx}, ${qIdx})" class="text-rose-600 hover:text-rose-800 text-xs font-bold px-2 py-0.5"><i class="fa-solid fa-xmark"></i> Xóa</button>
                     </div>
                   </div>
                   ${q.type === 'mcq' ? `
-                    <input type="text" value="${escapeHTML(q.prompt)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'prompt', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium bg-white" placeholder="Nội dung câu hỏi..." />
+                    <input type="text" value="${escapeHTML(q.prompt)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'prompt', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium bg-slate-50 focus:bg-white focus:border-slate-500 focus:outline-none" placeholder="Nội dung câu hỏi..." />
                     <div class="grid grid-cols-1 ${sec.isCloze ? '' : 'sm:grid-cols-2'} gap-2">
                       ${(q.options || ['', '', '', '']).map((opt, oIdx) => `
                         <div class="flex items-center gap-2">
                           <input type="radio" name="ans_${sIdx}_${qIdx}" ${q.correctIdx === oIdx ? 'checked' : ''} onchange="updateQuestionField(${sIdx}, ${qIdx}, 'correctIdx', ${oIdx})" class="text-brand-600" />
                           <span class="text-xs font-bold text-slate-500">${String.fromCharCode(65 + oIdx)}.</span>
-                          <input type="text" value="${escapeHTML(opt)}" onchange="updateMcqOption(${sIdx}, ${qIdx}, ${oIdx}, this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                          <input type="text" value="${escapeHTML(opt)}" onchange="updateMcqOption(${sIdx}, ${qIdx}, ${oIdx}, this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 focus:bg-white focus:border-slate-500 focus:outline-none" />
                         </div>
                       `).join('')}
                     </div>
                   ` : `
                     <div class="space-y-2">
                       <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-amber-800">Dòng 1 — Yêu cầu câu hỏi:</label>
-                        <input type="text" value="${escapeHTML(essayParts.requirement)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'requirement', this.value)" class="w-full px-3 py-2 rounded-lg border border-amber-300 text-xs sm:text-sm font-bold text-slate-900 bg-white" placeholder="VD: Rewrite in Passive Voice (Begin with: Fifty trees...):" />
+                        <label class="text-[11px] font-bold text-rose-800">Dòng 1 — Yêu cầu câu hỏi:</label>
+                        <input type="text" value="${escapeHTML(essayParts.requirement)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'requirement', this.value)" class="w-full px-3 py-2 rounded-lg border border-rose-300 text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 focus:bg-white focus:border-rose-500 focus:outline-none" placeholder="VD: Rewrite in Passive Voice (Begin with: Fifty trees...):" />
                       </div>
                       <div class="space-y-1">
                         <label class="text-[11px] font-bold text-slate-700">Dòng 2 — Câu đề gốc:</label>
-                        <input type="text" value="${escapeHTML(essayParts.sentence)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'prompt', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium text-slate-800 bg-white" placeholder="VD: The students planted fifty trees around the schoolyard yesterday." />
+                        <input type="text" value="${escapeHTML(essayParts.sentence)}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'prompt', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white focus:border-slate-500 focus:outline-none" placeholder="VD: The students planted fifty trees around the schoolyard yesterday." />
                       </div>
                       <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-indigo-700">Đáp án chuẩn (chấm nghiêm ngặt chữ HOA/thường &amp; dấu chấm (.) — ngăn cách nhiều đáp án bằng dấu |):</label>
-                        <input type="text" value="${escapeHTML(q.answerKey || '')}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'answerKey', this.value)" class="w-full px-3 py-2 rounded-lg border border-indigo-200 text-xs font-mono bg-white" />
+                        <label class="text-[11px] font-bold text-indigo-700">Đáp án chuẩn (${escapeHTML(getEssayRuleSummaryText(state.config))} — ngăn cách nhiều đáp án bằng dấu |):</label>
+                        <input type="text" value="${escapeHTML(q.answerKey || '')}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'answerKey', this.value)" class="w-full px-3 py-2 rounded-lg border border-indigo-200 text-xs font-mono bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
                       </div>
                     </div>
                   `}
-                  <input type="text" value="${escapeHTML(q.explanation || '')}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'explanation', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600 bg-white" placeholder="Giải thích đáp án (hiển thị khi mở khóa xem chi tiết)..." />
+                  <input type="text" value="${escapeHTML(q.explanation || '')}" onchange="updateQuestionField(${sIdx}, ${qIdx}, 'explanation', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600 bg-slate-50 focus:bg-white focus:border-slate-400 focus:outline-none" placeholder="Giải thích đáp án (hiển thị khi mở khóa xem chi tiết)..." />
                 </div>
               `;
               }).join('')}
@@ -4103,13 +4483,13 @@
                 <span>Thêm Section mới ngay sau Section ${sIdx + 1}:</span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'same')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm transition">
+                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'same')" class="px-3 py-1.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs shadow-sm transition">
                   + Thêm Section (cùng dạng)
                 </button>
-                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'mcq')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-xs transition">+ MCQs</button>
-                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'reading')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-xs transition">+ Bài đọc</button>
-                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'cloze')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs transition">+ Cloze Test</button>
-                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'essay')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs transition">+ Tự luận</button>
+                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'mcq')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-xs transition">+ MCQs</button>
+                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'reading')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs transition">+ Bài đọc</button>
+                <button type="button" onclick="addNewSectionAfter(${sIdx}, 'cloze')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs transition">+ Cloze Test</button>
+                ${inferGradeLevel(state.config) !== '12' ? `<button type="button" onclick="addNewSectionAfter(${sIdx}, 'essay')" class="px-2.5 py-1.5 rounded-xl bg-[#FAF6EE] hover:bg-[#EADBC8] border border-rose-300 text-rose-900 font-bold text-xs transition">+ Tự luận</button>` : ''}
               </div>
             </div>
           </div>
@@ -4338,10 +4718,12 @@
         danger: true,
         onConfirm: () => {
           state.config.sections = getDefaultExamSections();
+          applyGradeStructureToSections(inferGradeLevel(state.config));
           state.teacherEditorActiveSectionIdx = 0;
           saveTeacherConfig();
           renderTeacherSections();
-          showToast('Đã khôi phục đề thi mẫu 4 Section!', 'success');
+          const curG = inferGradeLevel(state.config);
+          showToast(curG === '12' ? 'Đã khôi phục đề thi mẫu Khối 12 (3 Sections — bỏ Section 4)!' : 'Đã khôi phục đề thi mẫu Khối 10 & 11 (4 Sections)!', 'success');
         }
       });
     }
@@ -4372,6 +4754,8 @@
             return;
           }
           state.config = { ...state.config, ...parsed, id: state.currentExamId || ('exam_' + generateId(6)) };
+          state.config.gradeLevel = inferGradeLevel(state.config);
+            normalizeEssayGradingFlags(state.config);
           state.teacherEditorActiveSectionIdx = 0;
           saveTeacherConfig();
           renderTeacherSections();
@@ -4677,11 +5061,13 @@
     function applyParsedWordExam() {
       if (!state.pendingWordParsedSections) return;
       state.config.sections = state.pendingWordParsedSections;
+      applyGradeStructureToSections(inferGradeLevel(state.config));
       state.teacherEditorActiveSectionIdx = 0;
       saveTeacherConfig();
       renderTeacherSections();
       closeWordImportModal();
-      showToast('Đã nhập toàn bộ đề thi từ file Word vào 4 Section! Hãy bấm LƯU ĐỀ THI để lưu vào kho.', 'success');
+      const curG = inferGradeLevel(state.config);
+      showToast(curG === '12' ? 'Đã nhập đề từ file Word theo cấu trúc Khối 12 (bỏ Section 4)! Hãy bấm LƯU ĐỀ THI để lưu vào kho.' : 'Đã nhập toàn bộ đề thi từ file Word vào 4 Section! Hãy bấm LƯU ĐỀ THI để lưu vào kho.', 'success');
     }
 
     /* =====================================================================
@@ -4709,7 +5095,7 @@
         dot.className = status === 'ok'
           ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0'
           : status === 'err'
-            ? 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0'
+            ? 'w-2.5 h-2.5 rounded-full bg-[#A94438] shrink-0'
             : 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0';
       }
     }
@@ -4845,6 +5231,8 @@
         state.config.durationMinutes = payload.durationMinutes || state.config.durationMinutes;
         state.config.maxViolations = payload.maxViolations || state.config.maxViolations;
         state.config.lockReviewUntilEnd = Boolean(payload.lockReviewUntilEnd);
+        state.config.strictEssayCase = payload.strictEssayCase !== false;
+        state.config.strictEssayPeriod = payload.strictEssayPeriod !== false;
         if (Array.isArray(payload.sections) && payload.sections.length > 0) {
           state.config.sections = payload.sections;
         }
@@ -5216,9 +5604,9 @@
         if (el) el.textContent = formatDuration(left);
         if (pill) {
           if (left <= 180) {
-            pill.className = 'px-3 py-1.5 rounded-xl bg-rose-600 text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow timer-urgent';
+            pill.className = 'px-3 py-1.5 rounded-xl bg-[#9B2C2C] text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow timer-urgent';
           } else {
-            pill.className = 'px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow';
+            pill.className = 'px-3 py-1.5 rounded-xl bg-[#1B4332] text-white font-mono text-xs sm:text-sm font-black flex items-center gap-1.5 shadow';
           }
         }
         if (left <= 0) {
@@ -5246,6 +5634,9 @@
 
       // 1. Section Switcher Tabs (Distinct color per section, NO shuffle mode shown)
       const tabsEl = document.getElementById('exam-section-tabs');
+      tabsEl.className = sections.length === 3
+        ? 'grid grid-cols-3 gap-2.5'
+        : 'grid grid-cols-2 sm:grid-cols-4 gap-2.5';
       tabsEl.innerHTML = sections.map((s, idx) => {
         const t = getSectionTheme(idx);
         const isAct = idx === sIdx;
@@ -5280,7 +5671,7 @@
       // 3. Passage Box (Reading / Cloze)
       const passEl = document.getElementById('exam-passage-box');
       if (sec.passage && sec.passage.trim()) {
-        passEl.classList.remove('hidden');
+        passEl.className = `${th.passageBg} rounded-3xl shadow-sm border-2 ${th.passageBorder} p-5 sm:p-6 space-y-3`;
         let renderedPassage = escapeHTML(sec.passage);
         if (sec.isCloze) {
           renderedPassage = renderedPassage.replace(/\((\d+)\)\s*_{3,}/g, (match, num) => {
@@ -5312,7 +5703,7 @@
 
         if (q.type === 'mcq') {
           return `
-            <div id="${anchorId}" data-global-q="${gIdx}" class="bg-white rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400' : 'border-slate-200'} p-4 sm:p-5 space-y-3.5 transition">
+            <div id="${anchorId}" data-global-q="${gIdx}" class="${th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3.5 transition">
               <div class="flex items-start justify-between gap-3">
                 <div class="text-sm sm:text-[15px] font-bold text-slate-900 leading-relaxed">
                   <span class="inline-flex items-center px-2.5 py-0.5 mr-2 rounded-lg text-xs font-black ${th.qBadge}">
@@ -5320,7 +5711,7 @@
                   </span>
                   ${escapeHTML(q.prompt)}
                 </div>
-                <button type="button" onclick="toggleFlagQuestion(${gIdx})" class="px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${flagged ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-500 hover:bg-amber-100 hover:text-amber-800'}" title="Flag for review">
+                <button type="button" onclick="toggleFlagQuestion(${gIdx})" class="px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${flagged ? 'bg-amber-400 text-amber-950' : 'bg-white/80 text-slate-500 hover:bg-amber-100 hover:text-amber-800'}" title="Flag for review">
                   <i class="fa-solid fa-flag"></i>
                 </button>
               </div>
@@ -5331,9 +5722,9 @@
                     <button
                       type="button"
                       onclick="selectMcqAnswer(${gIdx}, ${oIdx})"
-                      class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ${selected ? 'border-indigo-600 bg-indigo-50/90 shadow-sm ring-2 ring-indigo-100' : 'border-slate-200 bg-slate-50/40 hover:border-indigo-300 hover:bg-white'}"
+                      class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ${selected ? th.optSelected : `border-white/90 bg-white/75 ${th.optHover}`}"
                     >
-                      <span class="w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 ${selected ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${String.fromCharCode(65 + oIdx)}</span>
+                      <span class="w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 ${selected ? th.optBadgeSelected : 'bg-white border border-slate-300 text-slate-700'}">${String.fromCharCode(65 + oIdx)}</span>
                       <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug pt-0.5">${escapeHTML(opt)}</span>
                     </button>
                   `;
@@ -5348,7 +5739,7 @@
         const parts = getEssayDisplayParts(q);
         const curText = typeof ans === 'string' ? ans : '';
         return `
-          <div id="${anchorId}" data-global-q="${gIdx}" class="bg-white rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400' : 'border-slate-200'} p-4 sm:p-5 space-y-3 transition">
+          <div id="${anchorId}" data-global-q="${gIdx}" class="${th.questionBg} rounded-3xl shadow-sm border-2 ${flagged ? 'border-amber-400 ring-2 ring-amber-200' : th.questionBorder} p-4 sm:p-5 space-y-3 transition">
             <div class="flex items-start justify-between gap-3">
               <div class="flex-1 space-y-2">
                 <!-- Line 1: Requirement -->
@@ -5358,7 +5749,7 @@
                 </div>
                 <!-- Line 2: Original Sentence -->
                 ${parts.sentence ? `
-                  <div class="px-4 py-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/90 text-sm sm:text-[15px] font-semibold text-slate-900 leading-relaxed">
+                  <div class="px-4 py-2.5 rounded-2xl bg-white/80 border ${th.passageBorder} text-sm sm:text-[15px] font-semibold text-slate-900 leading-relaxed">
                     ${escapeHTML(parts.sentence)}
                   </div>
                 ` : ''}
@@ -5463,7 +5854,7 @@
         const inActive = activeSet.has(q.globalIdx);
         let cls = 'bg-slate-100 text-slate-700 hover:bg-slate-200';
         if (flag) cls = 'bg-amber-400 text-amber-950 font-extrabold';
-        else if (ans) cls = 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-extrabold shadow-sm';
+        else if (ans) cls = 'bg-gradient-to-br from-[#1B4332] to-[#9B2C2C] text-white font-extrabold shadow-sm';
         return `
           <button
             type="button"
@@ -5566,7 +5957,7 @@
       if (txt) txt.textContent = `${v}/${maxV}`;
       if (pill) {
         pill.className = v > 0
-          ? 'px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-extrabold flex items-center gap-1.5'
+          ? 'px-2.5 py-1.5 rounded-xl bg-[#FAF6EE] border border-rose-300 text-rose-700 text-xs font-extrabold flex items-center gap-1.5'
           : 'px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold flex items-center gap-1.5';
       }
     }
@@ -5699,31 +6090,73 @@
     }
 
     /* =====================================================================
-       L. GRADING (STRICT CASE & PERIOD), SUBMISSION & RESULT REVIEW
+       L. GRADING (CONFIGURABLE CASE & PERIOD + NORMALIZED SPACING), SUBMISSION & REVIEW
        ===================================================================== */
-    function checkEssayAnswer(studentVal, answerKeyStr) {
-      if (typeof studentVal !== 'string' || !studentVal.trim()) return false;
-      const cleanedStudent = studentVal.trim().replace(/\s+/g, ' ');
+    function normalizeEssaySpaces(str) {
+      if (typeof str !== 'string') return '';
+      return str
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([.,!?;:])/g, '$1')
+        .trim();
+    }
+
+    function normalizeEssayForCompare(str, opts) {
+      const { strictCase, strictPeriod } = opts || getEssayGradingOptions(state.config);
+      let s = normalizeEssaySpaces(str);
+      if (!strictPeriod) {
+        s = s.replace(/\.+$/g, '').trim();
+      }
+      if (!strictCase) {
+        s = s.toLowerCase();
+      }
+      return s;
+    }
+
+    function checkEssayAnswer(studentVal, answerKeyStr, customOpts) {
+      const opts = customOpts || getEssayGradingOptions(state.config);
+      const cleanedStudent = normalizeEssayForCompare(studentVal, opts);
+      if (!cleanedStudent) return false;
       const acceptedList = String(answerKeyStr || '')
         .split('|')
-        .map(k => k.trim().replace(/\s+/g, ' '))
+        .map(k => normalizeEssayForCompare(k, opts))
         .filter(Boolean);
       return acceptedList.includes(cleanedStudent);
     }
 
-    function diagnoseEssayMismatch(studentVal, answerKeyStr) {
-      if (typeof studentVal !== 'string' || !studentVal.trim()) return '';
-      const cleaned = studentVal.trim().replace(/\s+/g, ' ');
-      const keys = String(answerKeyStr || '').split('|').map(k => k.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    function diagnoseEssayMismatch(studentVal, answerKeyStr, customOpts) {
+      const opts = customOpts || getEssayGradingOptions(state.config);
+      const cleaned = normalizeEssaySpaces(studentVal);
+      if (!cleaned) return '';
+      const keys = String(answerKeyStr || '')
+        .split('|')
+        .map(k => normalizeEssaySpaces(k))
+        .filter(Boolean);
+
       const looseNorm = (s) => s.toLowerCase().replace(/[.!?]+$/g, '').trim();
       const matchedLoosely = keys.some(k => looseNorm(k) === looseNorm(cleaned));
-      if (!matchedLoosely) return '';
+
+      if (!matchedLoosely) {
+        const stripAllSpaces = (s) => s.toLowerCase().replace(/\s+/g, '').replace(/[.!?]+$/g, '');
+        const sameCharsNoSpace = keys.some(k => stripAllSpaces(k) === stripAllSpaces(cleaned));
+        if (sameCharsNoSpace) {
+          return 'Word spacing error — keep all characters of each word together (e.g., "cut down", not "c ut dow n").';
+        }
+        return '';
+      }
+
       const hasPeriod = cleaned.endsWith('.');
       const keyNeedsPeriod = keys.some(k => k.endsWith('.'));
-      if (keyNeedsPeriod && !hasPeriod) {
-        return 'Missing ending period (.) — capitalization and punctuation are strictly graded.';
+      if (opts.strictPeriod && keyNeedsPeriod && !hasPeriod) {
+        return 'Missing ending period (.) — ending punctuation is strictly graded for this exam.';
       }
-      return 'UPPERCASE/lowercase letter or punctuation mismatch — strictly graded.';
+      if (opts.strictPeriod && !keyNeedsPeriod && hasPeriod) {
+        return 'Unexpected ending period (.) — check punctuation required by the answer key.';
+      }
+      if (opts.strictCase) {
+        return 'UPPERCASE/lowercase letter mismatch — capitalization is strictly graded for this exam.';
+      }
+      return 'Punctuation mismatch — check sentence punctuation carefully.';
     }
 
     function confirmSubmitExam() {
@@ -5873,6 +6306,9 @@
     function renderSectionBreakdownCardsInto(res) {
       const secBreakEl = document.getElementById('res-section-breakdown');
       if (!secBreakEl || !res) return;
+      secBreakEl.className = (res.sectionBreakdown || []).length === 3
+        ? 'grid grid-cols-1 sm:grid-cols-3 gap-3'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3';
       secBreakEl.innerHTML = (res.sectionBreakdown || []).map((sb, idx) => {
         const pct = sb.total > 0 ? Math.round((sb.correct / sb.total) * 100) : 0;
         const secMeta = state.exam.preparedSections[idx] || {};
@@ -5971,7 +6407,7 @@
 
       const logEl = document.getElementById('res-proctor-log');
       logEl.innerHTML = (res.logs || []).length
-        ? res.logs.map(l => `<div class="px-3 py-1.5 rounded-lg ${l.level === 'error' ? 'bg-rose-50 text-rose-700 font-bold' : 'bg-slate-50 text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
+        ? res.logs.map(l => `<div class="px-3 py-1.5 rounded-lg ${l.level === 'error' ? 'bg-[#FAF6EE] text-rose-700 font-bold' : 'bg-slate-50 text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
         : '<div class="text-slate-400 italic">No supervision events logged.</div>';
     }
 
@@ -5979,6 +6415,7 @@
       const listEl = document.getElementById('res-review-list');
       if (!listEl) return;
       listEl.innerHTML = state.exam.flatQuestions.map(q => {
+        const qSecTheme = getSectionTheme(q.sectionIdx || 0);
         const ans = state.exam.answers[q.globalIdx];
         let isRight = false;
         let studentAnsText = '<span class="italic text-slate-400">No answer</span>';
@@ -6003,15 +6440,15 @@
         const promptHtml = q.type === 'essay'
           ? (() => {
               const p = getEssayDisplayParts(q);
-              return `<div><span class="mr-1.5 px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[11px]">Q${q.globalIdx + 1}</span>${escapeHTML(p.requirement)}</div>${p.sentence ? `<div class="mt-1 px-3 py-1.5 rounded-lg bg-white/80 border border-slate-200 text-slate-800 font-semibold">${escapeHTML(p.sentence)}</div>` : ''}`;
+              return `<div><span class="mr-1.5 px-2 py-0.5 rounded text-[11px] font-black ${qSecTheme.qBadge}">SEC ${(q.sectionIdx || 0) + 1} • Q${q.globalIdx + 1}</span>${escapeHTML(p.requirement)}</div>${p.sentence ? `<div class="mt-1 px-3 py-1.5 rounded-lg bg-white/80 border border-slate-200 text-slate-800 font-semibold">${escapeHTML(p.sentence)}</div>` : ''}`;
             })()
-          : `<span class="mr-1.5 px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[11px]">${q.blankNum ? `Cloze (${q.blankNum})` : `Q${q.globalIdx + 1}`}</span>${escapeHTML(q.prompt)}`;
+          : `<span class="mr-1.5 px-2 py-0.5 rounded text-[11px] font-black ${qSecTheme.qBadge}">SEC ${(q.sectionIdx || 0) + 1} • ${q.blankNum ? `Cloze (${q.blankNum})` : `Q${q.globalIdx + 1}`}</span>${escapeHTML(q.prompt)}`;
 
         return `
-          <div class="p-4 rounded-2xl border ${isRight ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50/50 border-rose-200'} space-y-2 print-break-avoid">
+          <div class="p-4 rounded-2xl border ${isRight ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FAF6EE]/75 border-rose-200'} space-y-2 print-break-avoid">
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex-1">${promptHtml}</div>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${isRight ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${isRight ? 'bg-emerald-100 text-emerald-800' : 'bg-[#F3E9DB] text-rose-800'}">
                 ${isRight ? `+${q.points} pts` : '0 pts'}
               </span>
             </div>
