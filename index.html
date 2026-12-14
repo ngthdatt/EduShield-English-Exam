@@ -449,10 +449,37 @@
               </div>
             </div>
 
-            <!-- Teacher Preview Exit Button -->
-            <button type="button" id="btn-exit-teacher-preview" onclick="exitTeacherPreview()" class="hidden px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5 shrink-0">
-              <i class="fa-solid fa-arrow-left"></i> Quay lại Giáo viên
-            </button>
+            <!-- Right Actions: Google Cloud Sync (Teacher Only) & Teacher Preview Exit -->
+            <div class="flex items-center gap-2 shrink-0">
+              <!-- Google Cloud Sync & Auth Bar (Only visible in Teacher tab) -->
+              <div id="google-cloud-auth-bar" class="hidden items-center gap-2 shrink-0">
+                <!-- Trạng thái đồng bộ Cloud -->
+                <div id="cloud-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600">
+                  <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                  <span id="cloud-sync-label">Lưu cục bộ</span>
+                </div>
+
+                <!-- Nút Sign In khi chưa đăng nhập -->
+                <button type="button" id="btn-google-signin" onclick="signInWithGoogle()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-extrabold text-[11px] sm:text-xs shadow-sm transition inline-flex items-center gap-2">
+                  <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4" />
+                  <span>Sign in with Google</span>
+                </button>
+
+                <!-- Thông tin tài khoản & nút Sign Out khi đã đăng nhập -->
+                <div id="google-user-chip" class="hidden items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <img id="google-user-avatar" src="" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-emerald-300" />
+                  <span id="google-user-name" class="hidden md:inline text-[11px] font-extrabold text-emerald-950 max-w-[120px] truncate"></span>
+                  <button type="button" onclick="signOutGoogle()" title="Đăng xuất" class="px-2 py-0.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-extrabold transition">
+                    Log out
+                  </button>
+                </div>
+              </div>
+
+              <!-- Teacher Preview Exit Button -->
+              <button type="button" id="btn-exit-teacher-preview" onclick="exitTeacherPreview()" class="hidden px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-arrow-left"></i> Quay lại Giáo viên
+              </button>
+            </div>
           </div>
 
           <!-- Row 2: 3 Compact Horizontal Tabs Right Below Title -->
@@ -2197,7 +2224,12 @@
     }
 
     function safeSetStorage(key, val) {
-      try { localStorage.setItem(key, val); } catch (e) {}
+      try {
+        localStorage.setItem(key, val);
+        if (typeof window.syncKeyToFirestore === 'function') {
+          window.syncKeyToFirestore(key, val);
+        }
+      } catch (e) {}
     }
 
     function safeRemoveStorage(key) {
@@ -3101,6 +3133,12 @@
       if (teaSec) teaSec.classList.toggle('hidden', tab !== 'teacher');
       if (staSec) staSec.classList.toggle('hidden', tab !== 'stats');
       document.body.classList.toggle('teacher-view-active', tab === 'teacher');
+      const authBar = document.getElementById('google-cloud-auth-bar');
+      if (authBar) {
+        const showTeacherAuth = (tab === 'teacher') && !state.studentOnlyMode && !state.isTeacherPreviewingStudent;
+        authBar.classList.toggle('hidden', !showTeacherAuth);
+        authBar.classList.toggle('flex', showTeacherAuth);
+      }
 
       // 3 Distinct Colors for 3 Compact Horizontal Tabs Below Title
       if (btnStu) {
@@ -10078,6 +10116,215 @@
         showToast('Initialization warning detected. Please refresh if needed.', 'warning');
       }
     };
+  </script>
+
+  <!-- =======================================================================
+       FIREBASE AUTH (GOOGLE SIGN-IN) & REAL-TIME FIRESTORE SYNC
+       ======================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    // 1. DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO ĐÂY
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdGH3qSw7DjZmGpw4_mnL2T6GvXJYyVvk",
+      authDomain: "edushield-exam.firebaseapp.com",
+      projectId: "edushield-exam",
+      storageBucket: "edushield-exam.firebasestorage.app",
+      messagingSenderId: "439916248332",
+      appId: "1:439916248332:web:d6afddb23d4c3d0d2b9d29",
+      measurementId: "G-JG4S47SJ25"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // Danh sách 4 kho dữ liệu cần đồng bộ giữa các thiết bị
+    const SYNC_KEYS = [
+      "EDUSHIELD_LVG2_CONFIG_V4",
+      "EDUSHIELD_EXAM_LIBRARY_V1",
+      "EDUSHIELD_SESSION_ARCHIVE_V1",
+      "EDUSHIELD_PUBLIC_BASE_URL"
+    ];
+
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let isApplyingRemote = false; // Cờ chống lặp vô hạn khi nhận dữ liệu từ Cloud
+
+    function updateSyncStatus(state, text) {
+      const dot = document.getElementById("cloud-sync-dot");
+      const label = document.getElementById("cloud-sync-label");
+      if (!dot || !label) return;
+
+      dot.className = "w-2 h-2 rounded-full " + (
+        state === "synced" ? "bg-emerald-500" :
+        state === "syncing" ? "bg-amber-500 animate-ping" :
+        state === "error" ? "bg-rose-500" : "bg-slate-400"
+      );
+      label.textContent = text;
+    }
+
+    // Đăng nhập Google
+    window.signInWithGoogle = async function () {
+      try {
+        updateSyncStatus("syncing", "Đang kết nối...");
+        await signInWithPopup(auth, provider);
+        if (typeof showToast === "function") {
+          showToast("Đăng nhập Google thành công! Dữ liệu đang đồng bộ...", "success");
+        }
+      } catch (err) {
+        console.error("Google Sign-In Error:", err);
+        updateSyncStatus("error", "Lỗi đăng nhập");
+        if (typeof showToast === "function") {
+          showToast("Không thể đăng nhập Google: " + (err.message || "Vui lòng kiểm tra Authorized Domains"), "error");
+        }
+      }
+    };
+
+    // Đăng xuất
+    window.signOutGoogle = async function () {
+      try {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        await signOut(auth);
+        if (typeof showToast === "function") {
+          showToast("Đã đăng xuất khỏi tài khoản Google.", "info");
+        }
+      } catch (err) {
+        console.error("Sign-Out Error:", err);
+      }
+    };
+
+    // Đẩy dữ liệu lên Firestore mỗi khi safeSetStorage được gọi
+    window.syncKeyToFirestore = async function (key, rawValue) {
+      if (!currentUser || isApplyingRemote) return;
+      if (!SYNC_KEYS.includes(key)) return;
+
+      try {
+        updateSyncStatus("syncing", "Đang đồng bộ...");
+        const docRef = doc(db, "users", currentUser.uid, "edushield_data", key);
+        await setDoc(docRef, {
+          payload: rawValue,
+          updatedAt: Date.now(),
+          device: navigator.platform || "web"
+        });
+        updateSyncStatus("synced", "Đã đồng bộ Cloud");
+      } catch (err) {
+        console.error("Firestore Write Error:", err);
+        updateSyncStatus("error", "Lỗi đồng bộ");
+      }
+    };
+
+    // Làm mới giao diện EduShield sau khi nhận dữ liệu từ thiết bị khác
+    function refreshAppUIFromStorage(changedKey) {
+      try {
+        if (changedKey === "EDUSHIELD_LVG2_CONFIG_V4") {
+          if (typeof loadTeacherConfig === "function") loadTeacherConfig();
+          if (typeof syncSetupUI === "function") syncSetupUI();
+          if (typeof renderTeacherSections === "function") renderTeacherSections();
+        }
+        if (changedKey === "EDUSHIELD_EXAM_LIBRARY_V1") {
+          if (typeof renderSavedExamLibrary === "function") renderSavedExamLibrary();
+        }
+        if (changedKey === "EDUSHIELD_SESSION_ARCHIVE_V1") {
+          if (typeof updateStatsNavBadge === "function") updateStatsNavBadge();
+          if (typeof renderStatisticsTab === "function") renderStatisticsTab();
+        }
+        if (changedKey === "EDUSHIELD_PUBLIC_BASE_URL") {
+          const inp = document.getElementById("cfg-public-base-url");
+          if (inp) inp.value = localStorage.getItem(changedKey) || "";
+          if (typeof refreshActiveRoomLink === "function") refreshActiveRoomLink();
+        }
+      } catch (e) {
+        console.warn("UI refresh warning:", e);
+      }
+    }
+
+    // Lắng nghe trạng thái đăng nhập & kích hoạt Real-time Sync
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const btnSignIn = document.getElementById("btn-google-signin");
+      const userChip = document.getElementById("google-user-chip");
+      const avatarEl = document.getElementById("google-user-avatar");
+      const nameEl = document.getElementById("google-user-name");
+
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      if (user) {
+        btnSignIn?.classList.add("hidden");
+        userChip?.classList.remove("hidden");
+        userChip?.classList.add("inline-flex");
+        if (avatarEl) avatarEl.src = user.photoURL || "";
+        if (nameEl) nameEl.textContent = user.displayName || user.email || "Giáo viên";
+
+        updateSyncStatus("syncing", "Đang tải dữ liệu...");
+
+        const colRef = collection(db, "users", user.uid, "edushield_data");
+        unsubscribeSnapshot = onSnapshot(colRef, async (snapshot) => {
+          const remoteDocs = {};
+          snapshot.forEach((docSnap) => {
+            remoteDocs[docSnap.id] = docSnap.data();
+          });
+
+          isApplyingRemote = true;
+          try {
+            for (const key of SYNC_KEYS) {
+              if (remoteDocs[key] && typeof remoteDocs[key].payload === "string") {
+                // Cloud đã có dữ liệu -> cập nhật về máy hiện tại nếu khác
+                const localVal = localStorage.getItem(key);
+                if (localVal !== remoteDocs[key].payload) {
+                  localStorage.setItem(key, remoteDocs[key].payload);
+                  refreshAppUIFromStorage(key);
+                }
+              } else {
+                // Lần đầu đăng nhập trên máy có sẵn dữ liệu cũ -> đẩy lên Cloud
+                const existingLocal = localStorage.getItem(key);
+                if (existingLocal) {
+                  const docRef = doc(db, "users", user.uid, "edushield_data", key);
+                  await setDoc(docRef, {
+                    payload: existingLocal,
+                    updatedAt: Date.now(),
+                    device: navigator.platform || "web"
+                  });
+                }
+              }
+            }
+          } finally {
+            isApplyingRemote = false;
+          }
+
+          updateSyncStatus("synced", "Đã đồng bộ Cloud");
+        }, (err) => {
+          console.error("Firestore Snapshot Error:", err);
+          updateSyncStatus("error", "Mất kết nối Cloud");
+        });
+      } else {
+        btnSignIn?.classList.remove("hidden");
+        userChip?.classList.add("hidden");
+        userChip?.classList.remove("inline-flex");
+        updateSyncStatus("offline", "Lưu cục bộ");
+      }
+    });
   </script>
 </body>
 </html>
