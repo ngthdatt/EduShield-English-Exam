@@ -1024,13 +1024,15 @@
                       <input type="search" id="teacher-roster-search" oninput="setTeacherRosterSearch(this.value)" placeholder="Lọc tên hoặc lớp HS..." class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-sky-200 text-xs font-semibold bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none" />
                     </div>
                   </div>
+                  <div id="monitor-section-distribution" class="hidden px-4 py-2.5 bg-sky-50/70 border-b border-sky-200 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
                   <div class="overflow-x-auto flex-1">
                     <table class="w-full text-left text-xs">
                       <thead class="bg-sky-50 text-sky-900 uppercase text-[10px] font-extrabold border-b border-sky-200">
                         <tr>
                           <th class="px-3.5 py-3">Thí sinh / Lớp</th>
                           <th class="px-3.5 py-3">Trạng thái</th>
-                          <th class="px-3.5 py-3 min-w-[175px]">Tiến độ làm bài</th>
+                          <th class="px-3.5 py-3 min-w-[170px]">Section hiện tại</th>
+                          <th class="px-3.5 py-3 min-w-[165px]">Tiến độ làm bài</th>
                           <th class="px-3.5 py-3 text-center">Vi phạm</th>
                           <th class="px-3.5 py-3 text-center">Điểm (/10)</th>
                           <th class="px-3.5 py-3 text-right">Thao tác</th>
@@ -1038,7 +1040,7 @@
                       </thead>
                       <tbody id="teacher-roster-tbody" class="divide-y divide-slate-100 bg-white">
                         <tr>
-                          <td colspan="6" class="px-4 py-8 text-center text-slate-400">Chưa có học sinh nào tham gia phòng thi này.</td>
+                          <td colspan="7" class="px-4 py-8 text-center text-slate-400">Chưa có học sinh nào tham gia phòng thi này.</td>
                         </tr>
                       </tbody>
                     </table>
@@ -1216,6 +1218,9 @@
                     </div>
                   </div>
 
+                  <!-- Live Section Distribution Bar -->
+                  <div id="dual-uni-section-distribution" class="hidden px-3.5 py-2 bg-sky-50/70 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[10px]"></div>
+
                   <!-- Single Unified Table -->
                   <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
                     <table class="w-full text-left text-xs">
@@ -1225,6 +1230,7 @@
                           <th class="px-3 py-2.5">Thí sinh</th>
                           <th class="px-2.5 py-2.5">Mã đề</th>
                           <th class="px-2.5 py-2.5">Trạng thái</th>
+                          <th class="px-2.5 py-2.5 min-w-[155px]">Section hiện tại</th>
                           <th class="px-2.5 py-2.5 min-w-[115px]">Tiến độ</th>
                           <th class="px-2 py-2.5 text-center">VP</th>
                           <th class="px-2 py-2.5 text-center">Điểm</th>
@@ -1233,7 +1239,7 @@
                       </thead>
                       <tbody id="dual-uni-roster-tbody" class="divide-y divide-slate-100 bg-white">
                         <tr>
-                          <td colspan="8" class="px-4 py-8 text-center text-slate-400">Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ hiển thị ở Vị trí #1, vào sau ở Vị trí #2...</td>
+                          <td colspan="9" class="px-4 py-8 text-center text-slate-400">Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ hiển thị ở Vị trí #1, vào sau ở Vị trí #2...</td>
                         </tr>
                       </tbody>
                     </table>
@@ -3722,6 +3728,9 @@
           answeredCount,
           totalQuestions,
           progressPct: msg.status === 'SUBMITTED' ? Math.max(progressPct, prev.progressPct || 0) : progressPct,
+          currentSectionIdx: typeof msg.currentSectionIdx === 'number'
+            ? msg.currentSectionIdx
+            : (typeof prev.currentSectionIdx === 'number' ? prev.currentSectionIdx : 0),
           currentSectionTitle: msg.currentSectionTitle || prev.currentSectionTitle || '',
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
@@ -3863,6 +3872,7 @@
             answeredCount: 0,
             totalQuestions: examTotalQ,
             progressPct: 0,
+            currentSectionIdx: 0,
             currentSectionTitle: firstSecTitle,
             score10: null,
             lateEntry: true,
@@ -3947,6 +3957,7 @@
           ts.roster[sid].answeredCount = 0;
           ts.roster[sid].totalQuestions = examTotalQ;
           ts.roster[sid].progressPct = 0;
+          ts.roster[sid].currentSectionIdx = 0;
           ts.roster[sid].currentSectionTitle = firstSecTitle;
         }
       });
@@ -4040,6 +4051,90 @@
       updateTeacherLiveControlUI();
     }
 
+    function renderLiveSectionBadge(stu, compact) {
+      if (stu.status === 'WAITING') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+          <i class="fa-regular fa-hourglass-half"></i> Chờ vào bài
+        </span>`;
+      }
+      if (stu.status === 'SUBMITTED') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+          <i class="fa-solid fa-flag-checkered"></i> Đã hoàn tất
+        </span>`;
+      }
+
+      const secIdx = typeof stu.currentSectionIdx === 'number' && stu.currentSectionIdx >= 0
+        ? stu.currentSectionIdx
+        : 0;
+      const th = getSectionTheme(secIdx);
+      const title = stu.currentSectionTitle || `Section ${secIdx + 1}`;
+      const isLocked = stu.status === 'LOCKED_CHEAT';
+
+      const secProg = Array.isArray(stu.sectionProgress) ? stu.sectionProgress : [];
+      const miniPills = secProg.length
+        ? `<div class="flex flex-wrap items-center gap-1 mt-1">
+            ${secProg.map((sp, i) => {
+              const done = (sp.total || 0) > 0 && (sp.answered || 0) >= (sp.total || 0);
+              const isCur = i === secIdx;
+              const cls = isCur
+                ? `${getSectionTheme(i).badgeActive} ring-1 ring-offset-1 ring-slate-400`
+                : done
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border border-slate-200';
+              return `<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold ${cls}" title="${escapeHTML(sp.title || ('Section ' + (i + 1)))}: ${sp.answered || 0}/${sp.total || 0} câu">S${i + 1}:${sp.answered || 0}/${sp.total || 0}</span>`;
+            }).join('')}
+          </div>`
+        : '';
+
+      return `
+        <div class="space-y-0.5">
+          <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl border ${th.softBox} ${compact ? 'max-w-[155px]' : 'max-w-[190px]'}" title="${escapeHTML(title)}">
+            <span class="w-2 h-2 rounded-full shrink-0 ${isLocked ? 'bg-rose-600' : `${th.bar} animate-pulse`}"></span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${th.badgeActive}">SEC ${secIdx + 1}</span>
+            <span class="text-[10px] font-extrabold text-slate-800 truncate">${escapeHTML(title)}</span>
+          </div>
+          ${miniPills}
+        </div>
+      `;
+    }
+
+    function renderSectionDistributionBar(students, containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const activeStudents = (students || []).filter(s => s.status === 'IN_EXAM' || s.status === 'LOCKED_CHEAT');
+      if (!activeStudents.length) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+
+      const map = new Map();
+      activeStudents.forEach(s => {
+        const idx = typeof s.currentSectionIdx === 'number' && s.currentSectionIdx >= 0 ? s.currentSectionIdx : 0;
+        const title = s.currentSectionTitle || `Section ${idx + 1}`;
+        if (!map.has(idx)) map.set(idx, { idx, title, count: 0 });
+        map.get(idx).count += 1;
+      });
+
+      const sorted = Array.from(map.values()).sort((a, b) => a.idx - b.idx);
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <span class="font-extrabold text-slate-600 uppercase mr-1">
+          <i class="fa-solid fa-location-crosshairs text-sky-600 mr-1"></i>Đang làm theo Section:
+        </span>
+        ${sorted.map(item => {
+          const th = getSectionTheme(item.idx);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${th.softBox} font-bold text-slate-800">
+              <span class="px-1.5 py-0.2 rounded ${th.badgeActive} text-[9px] font-black">SEC ${item.idx + 1}</span>
+              <span class="truncate max-w-[130px]">${escapeHTML(item.title)}</span>
+              <span class="font-mono font-black ${th.accentText}">(${item.count} HS)</span>
+            </span>
+          `;
+        }).join('')}
+      `;
+    }
+
     function openLiveStudentDetailModal(studentId, dualSlot) {
       const isDual = Boolean(dualSlot && state.dualSession && state.dualSession.rooms && state.dualSession.rooms[dualSlot]);
       const ts = isDual ? state.dualSession.rooms[dualSlot] : state.teacherSession;
@@ -4057,14 +4152,19 @@
         ? stu.sectionProgress
         : (stu.sectionBreakdown || []).map(sb => ({ title: sb.title, answered: sb.total, total: sb.total }));
 
+      const curSecIdx = typeof stu.currentSectionIdx === 'number' ? stu.currentSectionIdx : -1;
       const secHtml = secProg.length
         ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${secProg.map((sp, i) => {
             const p = sp.total > 0 ? Math.round(((sp.answered || 0) / sp.total) * 100) : 0;
             const th = getSectionTheme(i);
+            const isCurSec = (stu.status === 'IN_EXAM' || stu.status === 'LOCKED_CHEAT') && i === curSecIdx;
             return `
-              <div class="p-3 rounded-xl border ${th.softBox} space-y-1.5">
+              <div class="p-3 rounded-xl ${isCurSec ? `border-2 ${th.activeCard}` : `border ${th.softBox}`} space-y-1.5">
                 <div class="flex items-center justify-between gap-2 font-extrabold text-slate-800">
-                  <span class="truncate">${escapeHTML(sp.title)}</span>
+                  <span class="truncate flex items-center gap-1.5">
+                    ${isCurSec ? `<span class="px-1.5 py-0.5 rounded bg-[#9B2C2C] text-white text-[9px] font-black uppercase animate-pulse shrink-0">Đang ở đây</span>` : ''}
+                    <span class="truncate">${escapeHTML(sp.title)}</span>
+                  </span>
                   <span class="font-mono ${th.accentText} shrink-0">${sp.answered || 0}/${sp.total || 0}</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-white/80 overflow-hidden">
@@ -4215,10 +4315,12 @@
         return prio(a) - prio(b) || (b.violations || 0) - (a.violations || 0);
       });
 
+      renderSectionDistributionBar(list, 'monitor-section-distribution');
+
       const tbody = document.getElementById('teacher-roster-tbody');
       if (!tbody) return;
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">${list.length ? 'Không có thí sinh nào khớp bộ lọc hiện tại.' : 'Chưa có học sinh nào tham gia phòng thi này.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">${list.length ? 'Không có thí sinh nào khớp bộ lọc hiện tại.' : 'Chưa có học sinh nào tham gia phòng thi này.'}</td></tr>`;
         return;
       }
 
@@ -4250,6 +4352,9 @@
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${sm.cls}">${sm.text}</span>
             </td>
             <td class="px-3.5 py-3">
+              ${renderLiveSectionBadge(stu, false)}
+            </td>
+            <td class="px-3.5 py-3">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold">
                   <span class="text-slate-700 font-mono">${stu.status === 'WAITING' ? 'Chưa bắt đầu' : `${ansQ}/${totQ} câu`}</span>
@@ -4258,10 +4363,6 @@
                 <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                   <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width:${pct}%"></div>
                 </div>
-                ${stu.currentSectionTitle && stu.status !== 'WAITING'
-                  ? `<div class="text-[10px] font-semibold text-slate-500 truncate max-w-[180px]" title="${escapeHTML(stu.currentSectionTitle)}"><i class="fa-solid fa-location-dot text-indigo-400 mr-1"></i>${escapeHTML(stu.currentSectionTitle)}</div>`
-                  : ''
-                }
               </div>
             </td>
             <td class="px-3.5 py-3 text-center">
@@ -5465,6 +5566,9 @@
           answeredCount,
           totalQuestions,
           progressPct: msg.status === 'SUBMITTED' ? Math.max(progressPct, prev.progressPct || 0) : progressPct,
+          currentSectionIdx: typeof msg.currentSectionIdx === 'number'
+            ? msg.currentSectionIdx
+            : (typeof prev.currentSectionIdx === 'number' ? prev.currentSectionIdx : 0),
           currentSectionTitle: msg.currentSectionTitle || prev.currentSectionTitle || '',
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
@@ -5612,6 +5716,7 @@
             answeredCount: 0,
             totalQuestions: roomTotalQ,
             progressPct: 0,
+            currentSectionIdx: 0,
             currentSectionTitle: firstSecTitle,
             score10: null,
             lateEntry: true,
@@ -5724,6 +5829,7 @@
           room.roster[sid].answeredCount = 0;
           room.roster[sid].totalQuestions = examTotalQ;
           room.roster[sid].progressPct = 0;
+          room.roster[sid].currentSectionIdx = 0;
           room.roster[sid].currentSectionTitle = firstSecTitle;
         }
       });
@@ -6067,10 +6173,12 @@
         return orderA - orderB;
       });
 
+      renderSectionDistributionBar(mergedStudents, 'dual-uni-section-distribution');
+
       const tbody = document.getElementById('dual-uni-roster-tbody');
       if (tbody) {
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">${mergedStudents.length ? 'Không có thí sinh nào khớp bộ lọc.' : 'Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ đứng Vị trí #1, vào sau đứng Vị trí #2...'}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">${mergedStudents.length ? 'Không có thí sinh nào khớp bộ lọc.' : 'Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ đứng Vị trí #1, vào sau đứng Vị trí #2...'}</td></tr>`;
         } else {
           const stuStatusMeta = {
             WAITING: { text: 'Phòng chờ', cls: 'bg-amber-100 text-amber-800' },
@@ -6099,6 +6207,9 @@
                 </td>
                 <td class="px-2.5 py-2.5">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${sm.cls}">${sm.text}</span>
+                </td>
+                <td class="px-2.5 py-2.5">
+                  ${renderLiveSectionBadge(stu, true)}
                 </td>
                 <td class="px-2.5 py-2.5">
                   <div class="flex items-center justify-between text-[10px] font-mono font-bold">
@@ -9949,8 +10060,10 @@
       const flat = state.exam.flatQuestions || [];
       const answeredCount = flat.filter(q => isQuestionAnswered(q)).length;
       const totalQuestions = flat.length;
-      const curSec = sections[state.exam.activeSectionIdx] || sections[0];
-      const sectionProgress = sections.map(sec => ({
+      const curSecIdx = Math.max(0, Math.min(state.exam.activeSectionIdx || 0, Math.max(0, sections.length - 1)));
+      const curSec = sections[curSecIdx] || sections[0];
+      const sectionProgress = sections.map((sec, idx) => ({
+        idx,
         title: sec.title,
         answered: (sec.questions || []).filter(q => isQuestionAnswered(q)).length,
         total: (sec.questions || []).length
@@ -9958,6 +10071,7 @@
       return {
         answeredCount,
         totalQuestions,
+        currentSectionIdx: curSecIdx,
         currentSectionTitle: curSec ? curSec.title : '',
         sectionProgress
       };
@@ -9974,6 +10088,7 @@
         violations: state.exam.violations,
         answeredCount: prog.answeredCount,
         totalQuestions: prog.totalQuestions,
+        currentSectionIdx: prog.currentSectionIdx,
         currentSectionTitle: prog.currentSectionTitle,
         sectionProgress: prog.sectionProgress,
         logs: state.exam.logs.slice(0, 40),
@@ -10315,6 +10430,7 @@
         state.exam.passageExpandedMobile = false;
         saveExamDraft({ inProgress: true, lockedByCheat: false });
         renderExamWorkspace();
+        sendStudentLiveProgressUpdate();
       }
       setTimeout(() => {
         const el = document.querySelector(`[data-global-q="${gIdx}"]`);
@@ -10776,6 +10892,7 @@
           violations: state.exam.violations,
           answeredCount: prog.answeredCount,
           totalQuestions: prog.totalQuestions,
+          currentSectionIdx: prog.currentSectionIdx,
           currentSectionTitle: prog.currentSectionTitle,
           sectionProgress: prog.sectionProgress,
           score10,
