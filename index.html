@@ -192,6 +192,57 @@
       animation: clozeHighlightPulse 1.15s ease-out;
     }
 
+    /* Rich Text Editor & Renderer cho bài đọc Section 2 & Cloze Test Section 3 */
+    .reading-rich-editor {
+      min-height: 150px;
+      max-height: 460px;
+      overflow-y: auto;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+      tab-size: 4;
+      -moz-tab-size: 4;
+    }
+    .reading-rich-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+      tab-size: 4;
+      -moz-tab-size: 4;
+    }
+    .reading-rich-editor:focus {
+      outline: none;
+      box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.35);
+    }
+    .reading-rich-editor:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+      display: block;
+    }
+    .reading-rich-content p,
+    .reading-rich-editor p {
+      margin-bottom: 0.65rem;
+    }
+    .reading-rich-content div,
+    .reading-rich-editor div {
+      min-height: 1.4em;
+    }
+    .reading-rich-content button,
+    .reading-rich-content .cloze-blank-badge {
+      text-indent: 0;
+    }
+    .reading-rich-content u,
+    .reading-rich-editor u {
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1.5px;
+    }
+    .reading-rich-content [style*="text-align:justify"],
+    .reading-rich-editor [style*="text-align:justify"],
+    .reading-rich-content [style*="text-align: justify"],
+    .reading-rich-editor [style*="text-align: justify"] {
+      text-justify: inter-word;
+    }
+
     @media print {
       .no-print { display: none !important; }
       .print-break-avoid { break-inside: avoid; }
@@ -598,14 +649,18 @@
           <div class="p-6 space-y-4">
             <p id="blocked-card-reason" class="text-sm font-semibold text-slate-700 leading-relaxed"></p>
 
-            <!-- 6-Digit Recovery PIN Unlock Form (Shown ONLY if locked by anti-cheat violation) -->
+            <!-- 6-Digit PIN Form (Shared for Anti-Cheat Recovery & Late Entry) -->
             <div id="blocked-pin-recovery-box" class="hidden p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-3">
-              <div class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+              <div id="blocked-pin-label" class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
                 <i class="fa-solid fa-key text-amber-600"></i> Teacher 6-Digit Recovery PIN (Preserves All Saved Answers):
+              </div>
+              <div id="blocked-late-identity-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input type="text" id="blocked-late-name" placeholder="Full Name (e.g. Nguyen Van A)" class="px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-xs sm:text-sm font-semibold focus:border-indigo-500 focus:outline-none" />
+                <input type="text" id="blocked-late-class" placeholder="Class (e.g. 11A1)" class="px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-xs sm:text-sm font-semibold focus:border-indigo-500 focus:outline-none" />
               </div>
               <div class="flex flex-col sm:flex-row gap-2">
                 <input type="text" id="blocked-unlock-pin-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit PIN..." class="flex-1 px-4 py-2.5 rounded-xl border-2 border-amber-300 font-mono text-center text-base font-black tracking-[0.25em] bg-white focus:border-indigo-500 focus:outline-none" />
-                <button type="button" onclick="submitBlockedRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
+                <button type="button" id="blocked-pin-submit-btn" onclick="submitBlockedRecoveryPin()" class="px-5 py-2.5 rounded-xl bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-extrabold text-xs sm:text-sm shadow transition">
                   <i class="fa-solid fa-unlock mr-1"></i> Unlock &amp; Resume
                 </button>
               </div>
@@ -859,11 +914,11 @@
                         </div>
                         <div>
                           <div class="text-xs font-extrabold text-teal-950 flex items-center gap-2 flex-wrap">
-                            <span>Kho mã khôi phục bài làm (6 số — Tự động tạo thêm ngay lập tức):</span>
+                            <span>Kho mã PIN 6 số (Dùng chung cho Khôi phục bài bị khóa &amp; Thí sinh vào muộn):</span>
                             <span id="teacher-pin-pool-count" class="px-2 py-0.5 rounded-full bg-teal-200 text-teal-950 text-[10px] font-black">5 mã sẵn sàng</span>
                           </div>
                           <p class="text-[11px] text-teal-900/90 mt-0.5">
-                            Cấp riêng từng mã cho nhiều học sinh bị khóa cùng lúc. <strong>Ngay khi 1 học sinh nhập thành công</strong>, mã đó được đánh dấu đã dùng và hệ thống <strong>tự sinh thêm mã 6 số mới ngay lập tức</strong>.
+                            Cấp riêng từng mã cho học sinh bị khóa vi phạm hoặc <strong>học sinh vào muộn sau khi đã bấm tính giờ</strong>. <strong>Ngay khi 1 học sinh nhập thành công</strong>, mã đó được đánh dấu đã dùng và hệ thống <strong>tự sinh thêm mã 6 số mới ngay lập tức</strong>.
                           </p>
                         </div>
                       </div>
@@ -1053,11 +1108,11 @@
                     </div>
                     <div>
                       <div class="text-xs font-extrabold text-teal-950 flex items-center gap-2 flex-wrap">
-                        <span>Kho mã khôi phục bài làm DÙNG CHUNG tất cả mã đề (6 số — Tự động tạo thêm ngay lập tức):</span>
+                        <span>Kho mã PIN 6 số DÙNG CHUNG tất cả mã đề (Khôi phục bài bị khóa &amp; Thí sinh vào muộn):</span>
                         <span id="dual-pin-pool-count" class="px-2 py-0.5 rounded-full bg-teal-200 text-teal-950 text-[10px] font-black">5 mã sẵn sàng</span>
                       </div>
                       <p class="text-[11px] text-teal-900/90 mt-0.5">
-                        Học sinh làm <strong>bất kỳ mã đề nào</strong> bị khóa đều nhập chung được các mã bên dưới. <strong>Ngay khi 1 học sinh nhập thành công</strong>, mã đó được đánh dấu đã dùng kèm nhãn mã đề và hệ thống <strong>tự sinh thêm mã 6 số mới ngay lập tức</strong>.
+                        Học sinh ở <strong>bất kỳ mã đề nào</strong> bị khóa vi phạm hoặc <strong>vào muộn sau khi đã bấm tính giờ</strong> đều dùng chung được các mã bên dưới. <strong>Ngay khi 1 học sinh nhập thành công</strong>, mã đó được đánh dấu đã dùng kèm nhãn mã đề và hệ thống <strong>tự sinh thêm mã 6 số mới ngay lập tức</strong>.
                       </p>
                     </div>
                   </div>
@@ -2157,7 +2212,8 @@
         heartbeatTimer: null,
         connectionState: 'idle',
         networkListenersAttached: false,
-        packageLoaded: false
+        packageLoaded: false,
+        lateEntryMode: false
       },
       exam: {
         active: false,
@@ -3417,6 +3473,7 @@
               ${used.map(u => `
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-teal-200 text-[10px] font-bold text-slate-600">
                   <span class="font-mono line-through text-rose-500">${escapeHTML(u.code)}</span>
+                  <span class="px-1.5 py-0.5 rounded ${u.usageType === 'Vào muộn' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'} font-black">${escapeHTML(u.usageType || 'Khôi phục')}</span>
                   <span>→ ${escapeHTML(u.studentName)} (${escapeHTML(u.className || '---')}) lúc ${escapeHTML(u.usedAt)}</span>
                 </span>
               `).join('')}
@@ -3761,6 +3818,92 @@
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'UNLOCK_DENIED',
             reason: 'Incorrect or already used 6-digit Recovery PIN. Please ask your teacher for an active code!'
+          });
+        }
+        return;
+      }
+
+      if (msg.type === 'REQUEST_LATE_ENTRY') {
+        if (ts.status === 'ENDED') {
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: 'This exam session has already ended.'
+          });
+          return;
+        }
+        if (!ts.roster[msg.studentId] && Object.keys(ts.roster).length >= MAX_STUDENTS_PER_SESSION) {
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: `This exam session is full (${MAX_STUDENTS_PER_SESSION}/${MAX_STUDENTS_PER_SESSION} students).`
+          });
+          return;
+        }
+
+        const submittedPin = String(msg.pin || '').trim();
+        const stuName = String(msg.name || '').trim() || 'Late Candidate';
+        const stuClass = String(msg.className || '').trim() || ts.targetClass;
+
+        ensureUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
+        const matchIdx = (ts.unlockPins || []).findIndex(p => p.code === submittedPin);
+
+        if (matchIdx !== -1) {
+          const consumedCode = ts.unlockPins[matchIdx].code;
+          const remainingSec = ts.startedAt
+            ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
+            : state.config.durationMinutes * 60;
+          const examTotalQ = state.config.sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
+          const firstSecTitle = state.config.sections[0] ? state.config.sections[0].title : 'Section 1';
+
+          ts.roster[msg.studentId] = {
+            studentId: msg.studentId,
+            name: stuName,
+            className: stuClass,
+            status: 'IN_EXAM',
+            violations: 0,
+            answeredCount: 0,
+            totalQuestions: examTotalQ,
+            progressPct: 0,
+            currentSectionTitle: firstSecTitle,
+            score10: null,
+            lateEntry: true,
+            updatedAt: getTimeString()
+          };
+
+          ts.unlockPins.splice(matchIdx, 1);
+          if (!Array.isArray(ts.usedUnlockPins)) ts.usedUnlockPins = [];
+          ts.usedUnlockPins.unshift({
+            code: consumedCode,
+            usageType: 'Vào muộn',
+            studentName: stuName,
+            className: stuClass,
+            usedAt: getTimeString()
+          });
+          ts.unlockPins.forEach(p => { p.isNew = false; });
+          const replacementCode = generateUniqueRecoveryPin(ts);
+          ts.unlockPins.unshift({
+            code: replacementCode,
+            isNew: true,
+            createdAt: getTimeString()
+          });
+          ensureUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
+
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'LATE_ENTRY_APPROVED',
+            payload: buildTeacherExamPayload(),
+            startedAt: ts.startedAt,
+            remainingSec,
+            durationMinutes: state.config.durationMinutes
+          });
+          syncTeacherSessionToArchive();
+          updateTeacherLiveControlUI();
+          showToast(
+            `[Vào muộn] ${stuName} (${stuClass}) đã nhập mã ${consumedCode} để vào thi! Hệ thống vừa tự sinh mã mới: ${replacementCode}`,
+            'success'
+          );
+        } else {
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: 'Incorrect or already used 6-digit PIN. Please ask your teacher for an active code!'
           });
         }
       }
@@ -4703,6 +4846,7 @@
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-teal-200 text-[10px] font-bold text-slate-600">
                     <span class="font-mono line-through text-rose-500">${escapeHTML(u.code)}</span>
                     <span class="px-1.5 py-0.5 rounded ${th.badgeSoft} font-black">${escapeHTML(u.examLabel || ('Mã ' + u.slot))}</span>
+                    <span class="px-1.5 py-0.5 rounded ${u.usageType === 'Vào muộn' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'} font-black">${escapeHTML(u.usageType || 'Khôi phục')}</span>
                     <span>→ ${escapeHTML(u.studentName)} (${escapeHTML(u.className || '---')}) lúc ${escapeHTML(u.usedAt)}</span>
                   </span>
                 `;
@@ -5422,6 +5566,97 @@
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'UNLOCK_DENIED',
             reason: 'Incorrect or already used 6-digit Recovery PIN. Please ask your teacher for an active code!'
+          });
+        }
+        return;
+      }
+
+      if (msg.type === 'REQUEST_LATE_ENTRY') {
+        if (room.status === 'ENDED') {
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: 'This exam session has already ended.'
+          });
+          return;
+        }
+        if (!room.roster[msg.studentId] && Object.keys(room.roster).length >= MAX_STUDENTS_PER_SESSION) {
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: `This exam room is full (${MAX_STUDENTS_PER_SESSION}/${MAX_STUDENTS_PER_SESSION} students).`
+          });
+          return;
+        }
+
+        const submittedPin = String(msg.pin || '').trim();
+        const stuName = String(msg.name || '').trim() || 'Late Candidate';
+        const stuClass = String(msg.className || '').trim() || ds.targetClass;
+
+        ensureDualUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
+        const matchIdx = (ds.unlockPins || []).findIndex(p => p.code === submittedPin);
+
+        if (matchIdx !== -1) {
+          const consumedCode = ds.unlockPins[matchIdx].code;
+          const remainingSec = room.startedAt
+            ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
+            : ds.durationMinutes * 60;
+          const sections = (room.examConfig && room.examConfig.sections) || [];
+          const firstSecTitle = sections[0] ? sections[0].title : 'Section 1';
+          const pos = allocateGlobalJoinOrder(room.roster[msg.studentId]);
+
+          room.roster[msg.studentId] = {
+            studentId: msg.studentId,
+            name: stuName,
+            className: stuClass,
+            status: 'IN_EXAM',
+            violations: 0,
+            answeredCount: 0,
+            totalQuestions: roomTotalQ,
+            progressPct: 0,
+            currentSectionTitle: firstSecTitle,
+            score10: null,
+            lateEntry: true,
+            joinOrder: pos.joinOrder,
+            joinedAt: pos.joinedAt,
+            updatedAt: getTimeString()
+          };
+
+          ds.unlockPins.splice(matchIdx, 1);
+          if (!Array.isArray(ds.usedUnlockPins)) ds.usedUnlockPins = [];
+          ds.usedUnlockPins.unshift({
+            code: consumedCode,
+            usageType: 'Vào muộn',
+            slot,
+            examLabel: room.label,
+            studentName: stuName,
+            className: stuClass,
+            usedAt: getTimeString()
+          });
+          ds.unlockPins.forEach(p => { p.isNew = false; });
+          const replacementCode = generateUniqueDualRecoveryPin();
+          ds.unlockPins.unshift({
+            code: replacementCode,
+            isNew: true,
+            createdAt: getTimeString()
+          });
+          ensureDualUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
+
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'LATE_ENTRY_APPROVED',
+            payload: buildDualExamPayload(slot),
+            startedAt: room.startedAt,
+            remainingSec,
+            durationMinutes: ds.durationMinutes
+          });
+          syncDualRoomToArchive(slot);
+          updateDualLiveControlUI();
+          showToast(
+            `[${room.label} • Vào muộn] ${stuName} đã dùng mã chung ${consumedCode} để vào thi! Đã tự sinh mã mới: ${replacementCode}`,
+            'success'
+          );
+        } else {
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'LATE_ENTRY_DENIED',
+            reason: 'Incorrect or already used 6-digit PIN. Please ask your teacher for an active code!'
           });
         }
       }
@@ -7506,6 +7741,30 @@
       return id === 'sec_transformation' || id.startsWith('sec_trans') || title.includes('sentence transformation') || (idx === 3 && allEssay);
     }
 
+    function isNoPassageSection(sec, sIdx) {
+      if (!sec || sec.isCloze) return false;
+      const id = String(sec.id || '').toLowerCase();
+      const title = String(sec.title || '').toLowerCase();
+      if (
+        id === 'sec_reading' ||
+        id.startsWith('sec_read') ||
+        title.includes('reading') ||
+        title.includes('đọc hiểu') ||
+        id === 'sec_cloze' ||
+        id.startsWith('sec_cloze') ||
+        title.includes('cloze')
+      ) {
+        return false;
+      }
+      const isSec1Mcq =
+        id === 'sec_mcqs' ||
+        id.startsWith('sec_mcq') ||
+        title.includes('mcq') ||
+        title.includes('multiple choice') ||
+        sIdx === 0;
+      return isSec1Mcq || isSection4Transformation(sec, sIdx);
+    }
+
     function applyGradeStructureToSections(grade) {
       if (grade === '12') {
         const sec4Idx = state.config.sections.findIndex((sec, idx) => isSection4Transformation(sec, idx));
@@ -7609,6 +7868,605 @@
       renderTeacherSections();
     }
 
+    /* =====================================================================
+       RICH TEXT PASSAGE EDITOR & SAFE SANITIZER (SECTION 2 & SECTION 3)
+       ===================================================================== */
+    let savedReadingSelectionRange = null;
+    const READING_INDENT_STEP_EM = 2;
+    const READING_INDENT_MAX_EM = 8;
+
+    function isSafeCssColor(val) {
+      const s = String(val || '').trim();
+      return /^(#[0-9a-fA-F]{3,8}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(0|1|0?\.\d+)\s*\)|[a-zA-Z]{3,20})$/.test(s);
+    }
+
+    function normalizeReadingIndent(val) {
+      const s = String(val || '').trim().toLowerCase();
+      const m = s.match(/^(\d+(?:\.\d+)?)(em|rem|px|pt|cm|mm|in)$/);
+      if (!m) return '';
+      const num = parseFloat(m[1]);
+      const unit = m[2];
+      if (!isFinite(num) || num <= 0) return '';
+      let emVal = num;
+      if (unit === 'px') emVal = num / 16;
+      else if (unit === 'pt') emVal = num / 12;
+      else if (unit === 'cm') emVal = num * 2.36;
+      else if (unit === 'mm') emVal = num * 0.236;
+      else if (unit === 'in') emVal = num * 6;
+      const clamped = Math.min(READING_INDENT_MAX_EM, Math.max(0.5, Math.round(emVal * 2) / 2));
+      return `${clamped}em`;
+    }
+
+    function sanitizeReadingPassageHTML(raw) {
+      const str = String(raw || '');
+      if (!str.trim()) return '';
+      if (!/<[a-z][\s\S]*>/i.test(str)) {
+        return str.split(/\r?\n/).map(line => {
+          if (!line.length) return '<div><br></div>';
+          return `<div>${escapeHTML(line)}</div>`;
+        }).join('');
+      }
+      const doc = new DOMParser().parseFromString(`<div>${str}</div>`, 'text/html');
+      const root = doc.body.firstElementChild;
+      if (!root) return escapeHTML(str);
+
+      const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'DIV', 'SPAN', 'FONT']);
+      const BLOCK_TAGS = new Set(['P', 'DIV']);
+
+      function normalizeAlign(val) {
+        const a = String(val || '').trim().toLowerCase();
+        if (a === 'start') return 'left';
+        if (a === 'end') return 'right';
+        if (a === 'justify-all' || a === 'both') return 'justify';
+        if (a === 'left' || a === 'center' || a === 'right' || a === 'justify') return a;
+        return '';
+      }
+
+      function cleanNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return escapeHTML(node.nodeValue || '');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+        const tag = node.tagName.toUpperCase();
+        const inner = Array.from(node.childNodes).map(cleanNode).join('');
+
+        if (tag === 'BR') return '<br>';
+        if (!ALLOWED_TAGS.has(tag)) return inner;
+
+        if (tag === 'FONT') {
+          const c = node.getAttribute('color');
+          return isSafeCssColor(c) ? `<span style="color:${c}">${inner}</span>` : inner;
+        }
+
+        const styles = [];
+        if (node.style) {
+          if (node.style.color && isSafeCssColor(node.style.color)) {
+            styles.push(`color:${node.style.color}`);
+          }
+          if (node.style.backgroundColor && isSafeCssColor(node.style.backgroundColor)) {
+            styles.push(`background-color:${node.style.backgroundColor}`);
+          }
+          if (node.style.fontWeight === 'bold' || Number(node.style.fontWeight) >= 600) {
+            styles.push('font-weight:700');
+          }
+          if (node.style.fontStyle === 'italic') {
+            styles.push('font-style:italic');
+          }
+          if ((node.style.textDecoration || '').includes('underline')) {
+            styles.push('text-decoration:underline');
+          }
+        }
+
+        if (BLOCK_TAGS.has(tag)) {
+          const alignVal = normalizeAlign(
+            (node.style && node.style.textAlign) || node.getAttribute('align')
+          );
+          if (alignVal) {
+            styles.push(`text-align:${alignVal}`);
+          }
+          const indentVal = normalizeReadingIndent(node.style && node.style.textIndent);
+          if (indentVal) {
+            styles.push(`text-indent:${indentVal}`);
+          }
+        }
+
+        const styleAttr = styles.length ? ` style="${styles.join(';')}"` : '';
+        return `<${tag.toLowerCase()}${styleAttr}>${inner}</${tag.toLowerCase()}>`;
+      }
+
+      return Array.from(root.childNodes).map(cleanNode).join('');
+    }
+
+    function renderClozePreviewHTML(passageRaw) {
+      const sanitized = sanitizeReadingPassageHTML(passageRaw || '');
+      if (!sanitized) return '';
+      return sanitized.replace(
+        /\((\d+)\)\s*_{3,}/g,
+        '<span class="cloze-blank-badge inline-flex items-center px-2 py-0.5 mx-0.5 rounded-md bg-emerald-600 text-white font-mono font-bold text-[11px]">[$1] __________</span>'
+      );
+    }
+
+    function saveReadingEditorSelection() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        savedReadingSelectionRange = sel.getRangeAt(0).cloneRange();
+      }
+    }
+
+    function restoreReadingEditorSelection(editorEl) {
+      if (!editorEl) return;
+      editorEl.focus();
+      if (savedReadingSelectionRange && editorEl.contains(savedReadingSelectionRange.commonAncestorContainer)) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(savedReadingSelectionRange);
+      }
+    }
+
+    function getBlockIndentEm(el) {
+      if (!el || !el.style || !el.style.textIndent) return 0;
+      const norm = normalizeReadingIndent(el.style.textIndent);
+      if (!norm) return 0;
+      return parseFloat(norm) || 0;
+    }
+
+    function findClosestBlockInEditor(editorEl, node) {
+      let cur = node;
+      while (cur && cur !== editorEl) {
+        if (cur.nodeType === Node.ELEMENT_NODE && (cur.tagName === 'P' || cur.tagName === 'DIV')) {
+          return cur;
+        }
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+
+    function wrapLooseLineIntoBlock(editorEl, targetNode) {
+      if (!editorEl || !targetNode || !editorEl.contains(targetNode)) return null;
+      let direct = targetNode;
+      while (direct && direct.parentNode !== editorEl) {
+        direct = direct.parentNode;
+      }
+      if (!direct || direct === editorEl) {
+        const div = document.createElement('div');
+        div.innerHTML = '<br>';
+        editorEl.appendChild(div);
+        return div;
+      }
+      if (direct.nodeType === Node.ELEMENT_NODE && (direct.tagName === 'P' || direct.tagName === 'DIV')) {
+        return direct;
+      }
+      const nodesToWrap = [];
+      let start = direct;
+      while (start.previousSibling) {
+        const prev = start.previousSibling;
+        if (prev.nodeType === Node.ELEMENT_NODE && (prev.tagName === 'BR' || prev.tagName === 'P' || prev.tagName === 'DIV')) break;
+        start = prev;
+      }
+      let cur = start;
+      while (cur) {
+        if (cur.nodeType === Node.ELEMENT_NODE && (cur.tagName === 'BR' || cur.tagName === 'P' || cur.tagName === 'DIV')) break;
+        nodesToWrap.push(cur);
+        cur = cur.nextSibling;
+      }
+      if (!nodesToWrap.length) return null;
+      const wrapper = document.createElement('div');
+      editorEl.insertBefore(wrapper, nodesToWrap[0]);
+      nodesToWrap.forEach(n => wrapper.appendChild(n));
+      if (wrapper.nextSibling && wrapper.nextSibling.nodeType === Node.ELEMENT_NODE && wrapper.nextSibling.tagName === 'BR') {
+        wrapper.nextSibling.remove();
+      }
+      return wrapper;
+    }
+
+    function getSelectedReadingBlocks(editorEl) {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !editorEl.contains(sel.anchorNode)) {
+        return [];
+      }
+      const range = sel.getRangeAt(0);
+      const blocks = [];
+      const addUnique = (b) => {
+        if (b && b !== editorEl && !blocks.includes(b)) blocks.push(b);
+      };
+
+      if (range.collapsed) {
+        let block = findClosestBlockInEditor(editorEl, range.startContainer);
+        if (!block) {
+          const marker = range.startContainer;
+          const offset = range.startOffset;
+          block = wrapLooseLineIntoBlock(editorEl, marker);
+          if (block && marker && block.contains(marker)) {
+            const newRange = document.createRange();
+            newRange.setStart(marker, Math.min(offset, marker.nodeType === Node.TEXT_NODE ? marker.length : marker.childNodes.length));
+            newRange.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+          }
+        }
+        addUnique(block);
+        return blocks;
+      }
+
+      const candidateBlocks = Array.from(editorEl.querySelectorAll('p, div'));
+      candidateBlocks.forEach(b => {
+        const hasChildBlock = b.querySelector('p, div');
+        if (hasChildBlock) return;
+        try {
+          if (range.intersectsNode(b)) addUnique(b);
+        } catch (e) {}
+      });
+
+      if (!blocks.length) {
+        let block = findClosestBlockInEditor(editorEl, range.startContainer);
+        if (!block) block = wrapLooseLineIntoBlock(editorEl, range.startContainer);
+        addUnique(block);
+      }
+      return blocks;
+    }
+
+    function isCaretAtBlockStart(editorEl, range) {
+      if (!range || !range.collapsed) return false;
+      const block = findClosestBlockInEditor(editorEl, range.startContainer);
+      if (block) {
+        const probe = document.createRange();
+        probe.selectNodeContents(block);
+        probe.setEnd(range.startContainer, range.startOffset);
+        return probe.toString().replace(/\u200B/g, '').trim() === '';
+      }
+      const probe = document.createRange();
+      probe.setStart(editorEl, 0);
+      probe.setEnd(range.startContainer, range.startOffset);
+      const txtBefore = probe.toString();
+      const lastNl = txtBefore.lastIndexOf('\n');
+      const curLinePrefix = lastNl >= 0 ? txtBefore.slice(lastNl + 1) : txtBefore;
+      return curLinePrefix.trim() === '';
+    }
+
+    function adjustReadingFirstLineIndent(secIdx, deltaSteps) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+      restoreReadingEditorSelection(editorEl);
+
+      const sel = window.getSelection();
+      const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+      const blocks = getSelectedReadingBlocks(editorEl);
+
+      if (!blocks.length) {
+        if (!editorEl.textContent.trim()) {
+          const div = document.createElement('div');
+          if (deltaSteps > 0) div.style.textIndent = `${READING_INDENT_STEP_EM}em`;
+          div.innerHTML = '<br>';
+          editorEl.innerHTML = '';
+          editorEl.appendChild(div);
+          const r = document.createRange();
+          r.setStart(div, 0);
+          r.collapse(true);
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+          saveReadingEditorSelection();
+          updateReadingToolbarActiveState(secIdx);
+          syncReadingPassageFromEditor(secIdx);
+          return;
+        }
+      }
+
+      if (
+        deltaSteps < 0 &&
+        range &&
+        range.collapsed &&
+        blocks.length === 1 &&
+        getBlockIndentEm(blocks[0]) === 0 &&
+        range.startContainer.nodeType === Node.TEXT_NODE &&
+        range.startOffset > 0 &&
+        range.startContainer.nodeValue[range.startOffset - 1] === '\t'
+      ) {
+        const tn = range.startContainer;
+        const pos = range.startOffset;
+        tn.deleteData(pos - 1, 1);
+        const r = document.createRange();
+        r.setStart(tn, pos - 1);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        saveReadingEditorSelection();
+        updateReadingToolbarActiveState(secIdx);
+        syncReadingPassageFromEditor(secIdx);
+        return;
+      }
+
+      blocks.forEach(block => {
+        if (blocks.length > 1 && !block.textContent.trim()) return;
+        const curEm = getBlockIndentEm(block);
+        const nextEm = Math.max(0, Math.min(READING_INDENT_MAX_EM, curEm + deltaSteps * READING_INDENT_STEP_EM));
+        block.style.textIndent = nextEm > 0 ? `${nextEm}em` : '';
+      });
+
+      saveReadingEditorSelection();
+      updateReadingToolbarActiveState(secIdx);
+      syncReadingPassageFromEditor(secIdx);
+    }
+
+    function toggleAllReadingIndent(secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+      editorEl.focus();
+
+      if (!editorEl.querySelector('p, div') && editorEl.textContent.trim()) {
+        editorEl.innerHTML = sanitizeReadingPassageHTML(editorEl.innerText || editorEl.textContent);
+      }
+
+      const leafBlocks = Array.from(editorEl.querySelectorAll('p, div')).filter(b => {
+        if (b.querySelector('p, div')) return false;
+        if (!b.textContent || !b.textContent.trim()) return false;
+        const align = String((b.style && b.style.textAlign) || b.getAttribute('align') || '').trim().toLowerCase();
+        return align !== 'center';
+      });
+
+      if (!leafBlocks.length) return;
+      const allIndented = leafBlocks.every(b => getBlockIndentEm(b) > 0);
+      leafBlocks.forEach(b => {
+        b.style.textIndent = allIndented ? '' : `${READING_INDENT_STEP_EM}em`;
+      });
+
+      updateReadingToolbarActiveState(secIdx);
+      syncReadingPassageFromEditor(secIdx);
+      showToast(
+        allIndented ? 'Đã bỏ thụt đầu dòng cho tất cả các đoạn.' : 'Đã thụt đầu dòng (Tab) cho tất cả các đoạn văn bản!',
+        'info'
+      );
+    }
+
+    function insertReadingTabChar(secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+      restoreReadingEditorSelection(editorEl);
+      try {
+        document.execCommand('insertText', false, '\t');
+      } catch (e) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const tabNode = document.createTextNode('\t');
+          range.insertNode(tabNode);
+          range.setStartAfter(tabNode);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+      saveReadingEditorSelection();
+      updateReadingToolbarActiveState(secIdx);
+      syncReadingPassageFromEditor(secIdx);
+    }
+
+    function updateReadingToolbarActiveState(secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+
+      let currentAlign = 'left';
+      let currentIndentEm = 0;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode)) {
+        let el = sel.anchorNode.nodeType === Node.ELEMENT_NODE
+          ? sel.anchorNode
+          : sel.anchorNode.parentElement;
+        while (el && el !== editorEl) {
+          const rawTa = String((el.style && el.style.textAlign) || el.getAttribute('align') || '').trim().toLowerCase();
+          const ta = rawTa === 'start' ? 'left' : (rawTa === 'end' ? 'right' : (rawTa === 'justify-all' || rawTa === 'both' ? 'justify' : rawTa));
+          if (currentAlign === 'left' && (ta === 'center' || ta === 'right' || ta === 'left' || ta === 'justify')) {
+            currentAlign = ta;
+          }
+          if (currentIndentEm === 0) {
+            const ind = getBlockIndentEm(el);
+            if (ind > 0) currentIndentEm = ind;
+          }
+          el = el.parentElement;
+        }
+      }
+
+      const map = {
+        left: `reading-align-left-${secIdx}`,
+        center: `reading-align-center-${secIdx}`,
+        right: `reading-align-right-${secIdx}`,
+        justify: `reading-align-justify-${secIdx}`
+      };
+      Object.entries(map).forEach(([key, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const isActive = currentAlign === key;
+        btn.className = isActive
+          ? 'w-7 h-7 rounded-md bg-emerald-600 text-white text-xs shadow-sm transition flex items-center justify-center'
+          : 'w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center';
+      });
+
+      const indentBtn = document.getElementById(`reading-indent-btn-${secIdx}`);
+      if (indentBtn) {
+        indentBtn.className = currentIndentEm > 0
+          ? 'w-7 h-7 rounded-md bg-emerald-600 text-white text-xs shadow-sm transition flex items-center justify-center'
+          : 'w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center';
+      }
+    }
+
+    function execReadingFormat(secIdx, command, value) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+      restoreReadingEditorSelection(editorEl);
+      try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+      if (command === 'hiliteColor') {
+        const ok = document.execCommand('hiliteColor', false, value || '#fef08a');
+        if (!ok) {
+          try { document.execCommand('backColor', false, value || '#fef08a'); } catch (e) {}
+        }
+      } else {
+        document.execCommand(command, false, value || null);
+      }
+      saveReadingEditorSelection();
+      updateReadingToolbarActiveState(secIdx);
+      syncReadingPassageFromEditor(secIdx);
+    }
+
+    function handleReadingEditorKeydown(event, secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+
+      if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        saveReadingEditorSelection();
+        if (event.shiftKey) {
+          adjustReadingFirstLineIndent(secIdx, -1);
+          return;
+        }
+        const sel = window.getSelection();
+        const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+        if (!range || !range.collapsed || isCaretAtBlockStart(editorEl, range)) {
+          adjustReadingFirstLineIndent(secIdx, 1);
+        } else {
+          insertReadingTabChar(secIdx);
+        }
+        return;
+      }
+
+      if (event.key === 'Backspace' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const sel = window.getSelection();
+        const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+        if (range && range.collapsed && isCaretAtBlockStart(editorEl, range)) {
+          const block = findClosestBlockInEditor(editorEl, range.startContainer);
+          if (block && getBlockIndentEm(block) > 0) {
+            event.preventDefault();
+            saveReadingEditorSelection();
+            adjustReadingFirstLineIndent(secIdx, -1);
+            return;
+          }
+        }
+      }
+
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey) {
+        const k = event.key.toLowerCase();
+        if (k === 'l') {
+          event.preventDefault();
+          execReadingFormat(secIdx, 'justifyLeft');
+        } else if (k === 'e') {
+          event.preventDefault();
+          execReadingFormat(secIdx, 'justifyCenter');
+        } else if (k === 'r') {
+          event.preventDefault();
+          execReadingFormat(secIdx, 'justifyRight');
+        } else if (k === 'j') {
+          event.preventDefault();
+          execReadingFormat(secIdx, 'justifyFull');
+        }
+      }
+    }
+
+    function clearReadingFormatting(secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      if (!editorEl) return;
+      restoreReadingEditorSelection(editorEl);
+      document.execCommand('removeFormat', false, null);
+      try {
+        document.execCommand('foreColor', false, '#0f172a');
+        document.execCommand('hiliteColor', false, 'transparent');
+        document.execCommand('justifyLeft', false, null);
+      } catch (e) {}
+      getSelectedReadingBlocks(editorEl).forEach(block => {
+        block.style.textIndent = '';
+      });
+      saveReadingEditorSelection();
+      updateReadingToolbarActiveState(secIdx);
+      syncReadingPassageFromEditor(secIdx);
+    }
+
+    function handleReadingPaste(event, secIdx) {
+      event.preventDefault();
+      const html = event.clipboardData && event.clipboardData.getData('text/html');
+      const text = (event.clipboardData && event.clipboardData.getData('text/plain')) || '';
+      const cleanHtml = html
+        ? sanitizeReadingPassageHTML(html)
+        : sanitizeReadingPassageHTML(text);
+      document.execCommand('insertHTML', false, cleanHtml);
+      syncReadingPassageFromEditor(secIdx);
+    }
+
+    function syncReadingPassageFromEditor(secIdx) {
+      const editorEl = document.getElementById(`reading-rich-editor-${secIdx}`);
+      const sec = state.config.sections[secIdx];
+      if (!editorEl || !sec) return;
+      if (!editorEl.textContent || !editorEl.textContent.trim()) {
+        sec.passage = '';
+      } else {
+        sec.passage = sanitizeReadingPassageHTML(editorEl.innerHTML);
+      }
+      if (sec.isCloze) {
+        const previewWrap = document.getElementById(`cloze-live-preview-wrap-${secIdx}`);
+        const previewBox = document.getElementById(`cloze-live-preview-${secIdx}`);
+        if (previewWrap && previewBox) {
+          const html = renderClozePreviewHTML(sec.passage);
+          previewWrap.classList.toggle('hidden', !html);
+          previewBox.innerHTML = html;
+        }
+      }
+      saveTeacherConfig();
+    }
+
+    function buildReadingRichEditorHTML(sec, secIdx) {
+      const isCloze = Boolean(sec && sec.isCloze);
+      const colorSwatches = [
+        { color: '#0f172a', title: 'Đen mặc định' },
+        { color: '#dc2626', title: 'Đỏ nổi bật' },
+        { color: '#2563eb', title: 'Xanh dương' },
+        { color: '#059669', title: 'Xanh lá' },
+        { color: '#d97706', title: 'Cam đậm' },
+        { color: '#7c3aed', title: 'Tím' }
+      ];
+      const placeholderText = isCloze
+        ? 'Nhập đoạn văn Cloze Test tại đây (dùng (1) __________, (2) __________ cho chỗ trống; bấm phím Tab hoặc nút Thụt đầu dòng để thụt lề)...'
+        : 'Nhập nội dung bài đọc tại đây (bấm phím Tab hoặc nút Thụt đầu dòng để thụt lề; bôi đen để In đậm, In nghiêng, Gạch chân, Canh lề hoặc Đổi màu chữ)...';
+
+      return `
+        <div class="rounded-2xl border-2 border-emerald-300 bg-white overflow-hidden shadow-sm">
+          <div class="px-3 py-2 bg-emerald-50/90 border-b border-emerald-200 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase text-emerald-900 mr-1">
+              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>${isCloze ? 'Định dạng Cloze Test:' : 'Định dạng bài đọc:'}
+            </span>
+            <button type="button" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'bold')" title="In đậm (Ctrl+B)" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-slate-800 text-xs transition flex items-center justify-center"><i class="fa-solid fa-bold"></i></button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'italic')" title="In nghiêng (Ctrl+I)" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-slate-800 text-xs transition flex items-center justify-center"><i class="fa-solid fa-italic"></i></button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'underline')" title="Gạch chân (Ctrl+U)" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-slate-800 text-xs transition flex items-center justify-center"><i class="fa-solid fa-underline"></i></button>
+            <span class="w-px h-5 bg-emerald-200 mx-0.5"></span>
+            <div class="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-emerald-200" role="group" aria-label="Canh lề văn bản">
+              <button type="button" id="reading-align-left-${secIdx}" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'justifyLeft')" title="Canh trái (Ctrl+Shift+L)" class="w-7 h-7 rounded-md bg-emerald-600 text-white text-xs shadow-sm transition flex items-center justify-center"><i class="fa-solid fa-align-left"></i></button>
+              <button type="button" id="reading-align-center-${secIdx}" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'justifyCenter')" title="Canh giữa (Ctrl+Shift+E)" class="w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center"><i class="fa-solid fa-align-center"></i></button>
+              <button type="button" id="reading-align-right-${secIdx}" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'justifyRight')" title="Canh phải (Ctrl+Shift+R)" class="w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center"><i class="fa-solid fa-align-right"></i></button>
+              <button type="button" id="reading-align-justify-${secIdx}" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'justifyFull')" title="Canh đều 2 lề (Ctrl+Shift+J)" class="w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center"><i class="fa-solid fa-align-justify"></i></button>
+            </div>
+            <span class="w-px h-5 bg-emerald-200 mx-0.5"></span>
+            <div class="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-emerald-200" role="group" aria-label="Tab và thụt đầu dòng">
+              <button type="button" id="reading-indent-btn-${secIdx}" onmousedown="event.preventDefault()" onclick="adjustReadingFirstLineIndent(${secIdx}, 1)" title="Thụt đầu dòng (Phím Tab)" class="w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center"><i class="fa-solid fa-indent"></i></button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="adjustReadingFirstLineIndent(${secIdx}, -1)" title="Giảm thụt đầu dòng (Shift+Tab)" class="w-7 h-7 rounded-md hover:bg-emerald-100 text-slate-700 text-xs transition flex items-center justify-center"><i class="fa-solid fa-outdent"></i></button>
+              <button type="button" onmousedown="event.preventDefault()" onclick="toggleAllReadingIndent(${secIdx})" title="Thụt đầu dòng tất cả các đoạn (bỏ qua dòng tiêu đề canh giữa)" class="px-2 h-7 rounded-md hover:bg-emerald-100 text-emerald-800 font-bold text-[10px] transition flex items-center gap-1"><i class="fa-solid fa-bars-staggered"></i><span>Thụt cả bài</span></button>
+            </div>
+            <span class="w-px h-5 bg-emerald-200 mx-0.5"></span>
+            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-emerald-200">
+              <span class="text-[10px] font-bold text-slate-500 mr-0.5">Màu chữ:</span>
+              ${colorSwatches.map(sw => `
+                <button type="button" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'foreColor', '${sw.color}')" title="${sw.title}" class="w-5 h-5 rounded-full border border-slate-300 hover:scale-110 transition" style="background-color:${sw.color}"></button>
+              `).join('')}
+              <label title="Chọn màu chữ tùy chỉnh" class="ml-1 inline-flex items-center cursor-pointer" onmousedown="saveReadingEditorSelection()">
+                <input type="color" value="#dc2626" onchange="execReadingFormat(${secIdx}, 'foreColor', this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer" />
+              </label>
+            </div>
+            <button type="button" onmousedown="event.preventDefault()" onclick="execReadingFormat(${secIdx}, 'hiliteColor', '#fef08a')" title="Tô nền vàng (Highlight)" class="px-2.5 h-8 rounded-lg bg-yellow-100 hover:bg-yellow-200 border border-yellow-300 text-yellow-900 font-bold text-[11px] transition flex items-center gap-1"><i class="fa-solid fa-highlighter"></i> Highlight</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="clearReadingFormatting(${secIdx})" title="Xóa định dạng vùng đang chọn" class="px-2.5 h-8 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-700 font-bold text-[11px] transition flex items-center gap-1"><i class="fa-solid fa-eraser"></i> Xóa định dạng</button>
+          </div>
+          <div id="reading-rich-editor-${secIdx}" contenteditable="true" data-placeholder="${placeholderText}" onkeydown="handleReadingEditorKeydown(event, ${secIdx})" onfocus="updateReadingToolbarActiveState(${secIdx})" onkeyup="saveReadingEditorSelection(); updateReadingToolbarActiveState(${secIdx});" onmouseup="saveReadingEditorSelection(); updateReadingToolbarActiveState(${secIdx});" oninput="syncReadingPassageFromEditor(${secIdx})" onblur="syncReadingPassageFromEditor(${secIdx})" onpaste="handleReadingPaste(event, ${secIdx})" class="reading-rich-editor p-3.5 text-xs sm:text-sm text-slate-800 bg-white">${sanitizeReadingPassageHTML(sec.passage || '')}</div>
+        </div>
+      `;
+    }
+
     function renderTeacherSections() {
       const grid = document.getElementById('teacher-editor-section-grid');
       const container = document.getElementById('teacher-sections-container');
@@ -7649,9 +8507,11 @@
       const th = getSectionTheme(sIdx);
       const curShuffle = sec.shuffleMode || 'none';
       const pointPresets = [0.25, 0.5, 0.75, 1];
-      const clozePreviewHtml = sec.isCloze && sec.passage
-        ? `<div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 leading-relaxed whitespace-pre-line">${escapeHTML(sec.passage).replace(/\((\d+)\)\s*_{3,}/g, '<span class="inline-flex items-center px-2 py-0.5 mx-0.5 rounded-md bg-emerald-600 text-white font-mono font-bold text-[11px]">[$1] __________</span>')}</div>`
-        : '';
+      const hidePassageEditor = isNoPassageSection(sec, sIdx);
+      if (hidePassageEditor && sec.passage) {
+        sec.passage = '';
+      }
+      const clozePreviewInner = sec.isCloze ? renderClozePreviewHTML(sec.passage || '') : '';
 
       container.innerHTML = `
         <div class="${th.contentBg} teacher-surface rounded-3xl border-2 ${th.contentBorder} ${th.editorTopBorder} overflow-hidden">
@@ -7700,11 +8560,22 @@
           </div>
 
           <div class="p-5 space-y-4">
+            ${hidePassageEditor ? '' : `
             <div class="space-y-1.5">
-              <label class="text-[11px] font-bold text-slate-500 uppercase">Đoạn văn (Reading / Cloze Test — dùng (1) __________, (2) __________ cho chỗ trống Cloze)</label>
-              <textarea rows="5" onchange="updateSectionField(${sIdx}, 'passage', this.value); renderTeacherSections();" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed bg-white" placeholder="Nhập đoạn văn Reading hoặc Cloze Test tại đây...">${escapeHTML(sec.passage || '')}</textarea>
-              ${clozePreviewHtml ? `<div class="space-y-1"><span class="text-[10px] font-extrabold uppercase text-emerald-700">Xem trước chỗ trống Cloze Test:</span>${clozePreviewHtml}</div>` : ''}
+              <label class="text-[11px] font-bold text-slate-500 uppercase">
+                ${sec.isCloze
+                  ? 'Đoạn văn Cloze Test (dùng (1) __________, (2) __________ cho chỗ trống — hỗ trợ Tab thụt đầu dòng & định dạng)'
+                  : 'Đoạn văn bài đọc (hỗ trợ Tab thụt đầu dòng & định dạng)'}
+              </label>
+              ${buildReadingRichEditorHTML(sec, sIdx)}
+              ${sec.isCloze ? `
+                <div id="cloze-live-preview-wrap-${sIdx}" class="space-y-1 ${clozePreviewInner ? '' : 'hidden'}">
+                  <span class="text-[10px] font-extrabold uppercase text-emerald-700">Xem trước chỗ trống Cloze Test:</span>
+                  <div id="cloze-live-preview-${sIdx}" class="reading-rich-content p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 leading-relaxed">${clozePreviewInner}</div>
+                </div>
+              ` : ''}
             </div>
+            `}
 
             <div class="space-y-3">
               ${sec.questions.map((q, qIdx) => {
@@ -8336,7 +9207,9 @@
         if (!currentQ) {
           if (/\(\d+\)\s*_{2,}/.test(line) && curSec !== 2) curSec = 2;
           else if (line.length > 90 && curSec === 0) curSec = 1;
-          buckets[curSec].passage = buckets[curSec].passage ? buckets[curSec].passage + '\n\n' + line : line;
+          if (curSec === 1 || curSec === 2) {
+            buckets[curSec].passage = buckets[curSec].passage ? buckets[curSec].passage + '\n\n' + line : line;
+          }
         } else {
           currentQ.prompt += '\n' + line;
         }
@@ -8544,7 +9417,7 @@
                   : `Connected to Live Room #${sessionId}. Syncing exam...`,
                 'ok'
               );
-              if (!ss.packageLoaded) requestExamPackageFromTeacher();
+              if (!ss.packageLoaded && !ss.lateEntryMode) requestExamPackageFromTeacher();
               flushPendingSubmissions(sessionId);
               if (state.exam.active) {
                 sendStudentLiveProgressUpdate({ status: 'IN_EXAM' });
@@ -8587,7 +9460,7 @@
         requestExamPackageFromTeacher();
         if (ss.fetchRetryTimer) clearInterval(ss.fetchRetryTimer);
         ss.fetchRetryTimer = setInterval(() => {
-          if (ss.packageLoaded || ss.roomStatus === 'ENDED') {
+          if (ss.packageLoaded || ss.roomStatus === 'ENDED' || ss.lateEntryMode) {
             clearInterval(ss.fetchRetryTimer);
             ss.fetchRetryTimer = null;
             return;
@@ -8713,10 +9586,12 @@
         if (ss.fetchRetryTimer) { clearInterval(ss.fetchRetryTimer); ss.fetchRetryTimer = null; }
         ss.roomStatus = 'STARTED';
         ss.inLobby = false;
+        if (msg.targetClass) ss.targetClass = msg.targetClass;
         showStudentBlockedScreen(
-          'Exam Timer Has Started — Entry Closed!',
-          msg.reason || 'The teacher has already started the exam timer. Late entries are not accepted!',
-          false
+          'Exam Timer Has Started — 6-Digit PIN Required!',
+          (msg.reason || 'The teacher has already started the exam timer.') + ' Enter your Full Name, Class, and ask your teacher for a 6-digit PIN to enter late.',
+          true,
+          true
         );
         return;
       }
@@ -8772,10 +9647,35 @@
 
       if (msg.type === 'UNLOCK_DENIED') {
         showToast(msg.reason || 'Incorrect 6-digit Recovery PIN!', 'error');
+        return;
+      }
+
+      if (msg.type === 'LATE_ENTRY_APPROVED') {
+        ss.lateEntryMode = false;
+        ss.inLobby = false;
+        if (msg.payload) {
+          applyTeacherPackageToStudent(msg.payload, 'WAITING', msg.startedAt);
+        }
+        ss.roomStatus = 'STARTED';
+        ss.packageLoaded = true;
+        const pinInp = document.getElementById('blocked-unlock-pin-input');
+        if (pinInp) pinInp.value = '';
+        document.getElementById('student-blocked-card').classList.add('hidden');
+        showToast('6-digit Late Entry PIN approved! Entering exam now...', 'success');
+        const effectiveStartedAt = typeof msg.remainingSec === 'number'
+          ? Date.now() - Math.max(0, state.config.durationMinutes * 60 - msg.remainingSec) * 1000
+          : (msg.startedAt || Date.now());
+        startFreshExam(effectiveStartedAt);
+        return;
+      }
+
+      if (msg.type === 'LATE_ENTRY_DENIED') {
+        showToast(msg.reason || 'Incorrect or already used 6-digit PIN!', 'error');
       }
     }
 
-    function showStudentBlockedScreen(title, reason, allowPin) {
+    function showStudentBlockedScreen(title, reason, allowPin, isLateEntry = false) {
+      state.studentSession.lateEntryMode = Boolean(allowPin && isLateEntry);
       showMainView('setup');
       document.getElementById('student-entry-card').classList.add('hidden');
       document.getElementById('student-lobby-card').classList.add('hidden');
@@ -8783,14 +9683,61 @@
       document.getElementById('blocked-card-title').textContent = title;
       document.getElementById('blocked-card-reason').textContent = reason;
       document.getElementById('blocked-pin-recovery-box').classList.toggle('hidden', !allowPin);
+
+      const idFields = document.getElementById('blocked-late-identity-fields');
+      const pinLabel = document.getElementById('blocked-pin-label');
+      const submitBtn = document.getElementById('blocked-pin-submit-btn');
+
+      if (idFields) idFields.classList.toggle('hidden', !state.studentSession.lateEntryMode);
+      if (state.studentSession.lateEntryMode) {
+        if (pinLabel) {
+          pinLabel.innerHTML = '<i class="fa-solid fa-key text-amber-600"></i> Teacher 6-Digit Late Entry PIN (Shared with Recovery PIN Pool):';
+        }
+        if (submitBtn) {
+          submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-1"></i> Verify PIN &amp; Enter Exam';
+        }
+        const nameInp = document.getElementById('blocked-late-name');
+        const classInp = document.getElementById('blocked-late-class');
+        const prevName = (document.getElementById('stu-name')?.value || state.student.name || '').trim();
+        const prevClass = (document.getElementById('stu-class')?.value || state.student.className || state.studentSession.targetClass || '').trim();
+        if (nameInp && !nameInp.value) nameInp.value = prevName;
+        if (classInp && !classInp.value) classInp.value = prevClass;
+      } else {
+        if (pinLabel) {
+          pinLabel.innerHTML = '<i class="fa-solid fa-key text-amber-600"></i> Teacher 6-Digit Recovery PIN (Preserves All Saved Answers):';
+        }
+        if (submitBtn) {
+          submitBtn.innerHTML = '<i class="fa-solid fa-unlock mr-1"></i> Unlock &amp; Resume';
+        }
+      }
     }
 
     function submitBlockedRecoveryPin() {
       const pin = (document.getElementById('blocked-unlock-pin-input').value || '').trim();
       if (!/^\d{6}$/.test(pin)) {
-        showToast('Please enter a valid 6-digit Recovery PIN.', 'warning');
+        showToast('Please enter a valid 6-digit PIN.', 'warning');
         return;
       }
+
+      if (state.studentSession.lateEntryMode) {
+        const name = (document.getElementById('blocked-late-name')?.value || '').trim();
+        const className = (document.getElementById('blocked-late-class')?.value || '').trim();
+        if (!name || !className) {
+          showToast('Please enter both your Full Name and Class before entering the PIN!', 'warning');
+          return;
+        }
+        state.student.name = name;
+        state.student.className = className;
+        sendToTeacherChannel({
+          type: 'REQUEST_LATE_ENTRY',
+          pin,
+          name,
+          className
+        });
+        showToast('Verifying 6-digit Late Entry PIN with teacher...', 'info');
+        return;
+      }
+
       sendToTeacherChannel({
         type: 'REQUEST_UNLOCK',
         pin,
@@ -8835,9 +9782,10 @@
       if (state.studentSession.id) {
         if (state.studentSession.roomStatus === 'STARTED') {
           showStudentBlockedScreen(
-            'Exam Timer Has Started — Entry Closed!',
-            'The teacher has already clicked "Start Timer". Late entry is not permitted.',
-            false
+            'Exam Timer Has Started — 6-Digit PIN Required!',
+            'The teacher has already clicked "Start Timer". Ask your teacher for a 6-digit PIN to enter late.',
+            true,
+            true
           );
           return;
         }
@@ -8879,7 +9827,7 @@
 
     function prepareExamPaper() {
       let globalIdx = 0;
-      const prepared = state.config.sections.map(sec => {
+      const prepared = state.config.sections.map((sec, sIdx) => {
         const mode = sec.shuffleMode || 'none';
         const shouldShuffleQ = (mode === 'questions' || mode === 'both') && !sec.isCloze;
         const shouldShuffleOpt = (mode === 'options' || mode === 'both');
@@ -8908,7 +9856,7 @@
           icon: sec.icon || 'fa-layer-group',
           isCloze: Boolean(sec.isCloze),
           instruction: sec.instruction,
-          passage: sec.passage,
+          passage: isNoPassageSection(sec, sIdx) ? '' : sec.passage,
           questions: preparedQs
         };
       });
@@ -9160,13 +10108,13 @@
         splitWrapper.className = 'grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch';
         passEl.className = `md:col-span-6 ${th.passageBg} rounded-3xl shadow-sm border-2 ${th.passageBorder} flex flex-col overflow-hidden`;
 
-        let renderedPassage = escapeHTML(sec.passage);
+        let renderedPassage = sanitizeReadingPassageHTML(sec.passage);
         if (sec.isCloze) {
           renderedPassage = renderedPassage.replace(/\((\d+)\)\s*_{3,}/g, (match, num) => {
             const bNum = parseInt(num, 10);
             const qFound = sec.questions.find(q => (q.blankNum || 0) === bNum);
             const isAns = qFound && isQuestionAnswered(qFound);
-            return `<button type="button" onclick="scrollToClozeQuestion(${bNum})" class="inline-flex items-center px-2.5 py-0.5 mx-0.5 rounded-lg font-mono text-xs font-extrabold border transition ${isAns ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'}">(${bNum}) ${isAns ? String.fromCharCode(65 + state.exam.answers[qFound.globalIdx]) : '______'}</button>`;
+            return `<button type="button" onclick="scrollToClozeQuestion(${bNum})" class="cloze-blank-badge inline-flex items-center px-2.5 py-0.5 mx-0.5 rounded-lg font-mono text-xs font-extrabold border transition ${isAns ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'}">(${bNum}) ${isAns ? String.fromCharCode(65 + state.exam.answers[qFound.globalIdx]) : '______'}</button>`;
           });
         }
 
@@ -9188,7 +10136,7 @@
               </button>
             </div>
           </div>
-          <div id="exam-passage-scroll-body" class="exam-scroll-pane exam-split-pane-height ${state.exam.passageExpandedMobile ? 'mobile-expanded' : ''} p-4 sm:p-5 text-slate-800 leading-relaxed whitespace-pre-line font-medium bg-white/60" style="font-size: ${fontSize}px;">
+          <div id="exam-passage-scroll-body" class="exam-scroll-pane exam-split-pane-height ${state.exam.passageExpandedMobile ? 'mobile-expanded' : ''} p-4 sm:p-5 text-slate-800 leading-relaxed reading-rich-content font-medium bg-white/60" style="font-size: ${fontSize}px;">
             ${renderedPassage}
           </div>
         `;
