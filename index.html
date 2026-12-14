@@ -2440,7 +2440,7 @@
       if (!el) return;
       const { strictCase, strictPeriod } = getEssayGradingOptions(state.config);
       if (strictCase && strictPeriod) {
-        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và đặc biệt chú ý <strong>chữ cái viết HOA/thường cùng dấu chấm (.) ở cuối câu</strong> (hệ thống tự bỏ dấu cách thừa đầu/cuối câu).';
+        el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và đặc biệt chú ý <strong>chữ cái viết HOA/thường cùng dấu chấm (.) ở cuối câu</strong>.';
       } else if (strictCase && !strictPeriod) {
         el.innerHTML = 'Đối với câu Tự luận viết lại câu, thí sinh gõ trực tiếp bằng bàn phím và chú ý <strong>chữ cái viết HOA/thường</strong> (không bắt buộc dấu chấm cuối câu, hệ thống tự bỏ dấu cách thừa).';
       } else if (!strictCase && strictPeriod) {
