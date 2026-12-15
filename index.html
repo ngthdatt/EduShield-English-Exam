@@ -1018,6 +1018,9 @@
                       <button type="button" onclick="setTeacherRosterFilter('IN_EXAM')" data-filter="IN_EXAM" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-sky-50">Đang làm</button>
                       <button type="button" onclick="setTeacherRosterFilter('CHEAT')" data-filter="CHEAT" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FAF6EE] text-rose-700 hover:bg-[#EADBC8]">Có vi phạm / Bị khóa</button>
                       <button type="button" onclick="setTeacherRosterFilter('SUBMITTED')" data-filter="SUBMITTED" class="roster-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Đã nộp</button>
+                      <button type="button" id="btn-approve-all-late" onclick="teacherApproveAllLateStudents()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-sm">
+                        <i class="fa-solid fa-user-check mr-1"></i>Duyệt tất cả vào sau (<span id="count-waiting-late">0</span>)
+                      </button>
                     </div>
                     <div class="relative w-full sm:w-52">
                       <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
@@ -1198,6 +1201,9 @@
                         <button type="button" onclick="setDualUnifiedFilter('IN_EXAM')" data-filter="IN_EXAM" class="dual-uni-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-sky-50">Đang làm</button>
                         <button type="button" onclick="setDualUnifiedFilter('CHEAT')" data-filter="CHEAT" class="dual-uni-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FAF6EE] text-rose-700 hover:bg-[#EADBC8]">Vi phạm</button>
                         <button type="button" onclick="setDualUnifiedFilter('SUBMITTED')" data-filter="SUBMITTED" class="dual-uni-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Đã nộp</button>
+                        <button type="button" id="btn-dual-approve-all-late" onclick="teacherApproveAllDualLateStudents()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-sm">
+                          <i class="fa-solid fa-user-check mr-1"></i>Duyệt tất cả vào sau (<span id="dual-count-waiting-late">0</span>)
+                        </button>
                       </div>
                       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                         <select id="dual-uni-sort-select" onchange="setDualUnifiedSort(this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold text-slate-800 bg-white focus:border-sky-500 focus:outline-none">
@@ -2087,6 +2093,10 @@
     const STORAGE_LIBRARY_KEY = 'EDUSHIELD_EXAM_LIBRARY_V1';
     const STORAGE_ARCHIVE_KEY = 'EDUSHIELD_SESSION_ARCHIVE_V1';
     const STORAGE_PUBLIC_URL_KEY = 'EDUSHIELD_PUBLIC_BASE_URL';
+    const STORAGE_ACTIVE_TEACHER_SESSION_KEY = 'EDUSHIELD_ACTIVE_TEACHER_SESSION_V1';
+    const STORAGE_ACTIVE_DUAL_SESSION_KEY = 'EDUSHIELD_ACTIVE_DUAL_SESSION_V1';
+    const STORAGE_STUDENT_LOBBY_PREFIX = 'EDUSHIELD_LOBBY_';
+    let isPageUnloading = false;
     const MAX_STUDENTS_PER_SESSION = 100;
 
     const PEER_ICE_CONFIG = {
@@ -2219,10 +2229,12 @@
         connectionState: 'idle',
         networkListenersAttached: false,
         packageLoaded: false,
-        lateEntryMode: false
+        lateEntryMode: false,
+        lobbyWatchTimer: null
       },
       exam: {
         active: false,
+        enteredWorkspaceAt: 0,
         preparedSections: [],
         flatQuestions: [],
         activeSectionIdx: 0,
@@ -2240,6 +2252,8 @@
         timerInterval: null,
         reviewUnlockTimerInterval: null,
         violations: 0,
+        unlockCount: 0,
+        lockThreshold: 0,
         lastViolationAt: 0,
         logs: [],
         lastWindowWidth: window.innerWidth,
@@ -3272,6 +3286,16 @@
       const payload = {
         student: state.student,
         studentId: state.studentSession.studentId,
+        configSnapshot: {
+          id: state.config.id,
+          title: state.config.title,
+          targetClass: state.config.targetClass,
+          durationMinutes: state.config.durationMinutes,
+          maxViolations: state.config.maxViolations,
+          lockReviewUntilEnd: state.config.lockReviewUntilEnd,
+          strictEssayCase: state.config.strictEssayCase,
+          strictEssayPeriod: state.config.strictEssayPeriod
+        },
         preparedSections: state.exam.preparedSections,
         answers: state.exam.answers,
         flagged: state.exam.flagged,
@@ -3279,6 +3303,8 @@
         startedTimestamp: state.exam.startedTimestamp,
         examEndTimestamp: state.exam.examEndTimestamp,
         violations: state.exam.violations,
+        unlockCount: state.exam.unlockCount || 0,
+        lockThreshold: state.exam.lockThreshold || state.config.maxViolations,
         logs: state.exam.logs,
         inProgress: extraFlags && extraFlags.inProgress !== undefined ? extraFlags.inProgress : state.exam.active,
         lockedByCheat: extraFlags && extraFlags.lockedByCheat !== undefined ? extraFlags.lockedByCheat : false,
@@ -3607,9 +3633,58 @@
       document.getElementById('btn-end-room').disabled = false;
 
       renderTeacherQrCodes(shortLink);
+      clearPersistedDualSession();
       syncTeacherSessionToArchive();
       updateTeacherLiveControlUI();
+      persistActiveTeacherSession();
       showToast(`Đã xuất bản ca thi ${sessionId} (Lớp ${ts.targetClass})! Gửi Link ngắn hoặc chiếu mã QR lớn cho học sinh.`, 'success');
+    }
+
+    function computeCumulativeUnlockState(stu, maxViolations) {
+      const maxV = Math.max(1, Number(maxViolations) || 3);
+      const keptViolations = Math.max(Number(stu.violations) || 0, maxV);
+      const nextUnlockCount = (Number(stu.unlockCount) || 0) + 1;
+      const nextLockThreshold = keptViolations + maxV;
+      stu.status = 'IN_EXAM';
+      stu.violations = keptViolations;
+      stu.unlockCount = nextUnlockCount;
+      stu.lockThreshold = nextLockThreshold;
+      stu.updatedAt = getTimeString();
+      return { keptViolations, nextUnlockCount, nextLockThreshold };
+    }
+
+    function finalizeIncompleteStudentsInRoster(roster, startedAt, sections) {
+      if (!roster) return 0;
+      const totalQ = (sections || []).reduce((s, sec) => s + (sec.questions || []).length, 0);
+      const maxPtsDefault = (sections || []).reduce(
+        (s, sec) => s + (sec.questions || []).reduce((a, q) => a + (Number(q.points) || 0.5), 0),
+        0
+      );
+      let finalizedCount = 0;
+
+      Object.keys(roster).forEach(sid => {
+        const stu = roster[sid];
+        if (!stu) return;
+        if (stu.status === 'IN_EXAM' || stu.status === 'LOCKED_CHEAT') {
+          const lg = stu.liveGrade || null;
+          stu.score10 = lg ? lg.score10 : (typeof stu.score10 === 'number' ? stu.score10 : 0);
+          stu.earnedPoints = lg ? lg.earnedPoints : (stu.earnedPoints || 0);
+          stu.maxPoints = lg ? lg.maxPoints : (stu.maxPoints || maxPtsDefault);
+          stu.correct = lg ? lg.correct : (stu.correct || 0);
+          stu.total = lg ? lg.total : (stu.total || totalQ);
+          stu.sectionBreakdown = lg && Array.isArray(lg.sectionBreakdown) ? lg.sectionBreakdown : (stu.sectionBreakdown || []);
+          stu.detailedAnswers = lg && Array.isArray(lg.detailedAnswers) ? lg.detailedAnswers : (stu.detailedAnswers || []);
+          stu.timeSpentSec = stu.timeSpentSec || Math.max(1, Math.floor((Date.now() - (startedAt || Date.now())) / 1000));
+          stu.finishReason = stu.status === 'LOCKED_CHEAT'
+            ? 'Hết giờ thi (bài bị khóa vi phạm — tự chốt điểm phần đã làm).'
+            : 'Giáo viên kết thúc giờ — hệ thống tự cập nhật điểm bài đang làm dang dở.';
+          stu.submittedAt = new Date().toLocaleString('vi-VN');
+          stu.status = 'SUBMITTED';
+          stu.updatedAt = getTimeString();
+          finalizedCount++;
+        }
+      });
+      return finalizedCount;
     }
 
     function handleTeacherIncomingMessage(msg, conn) {
@@ -3634,17 +3709,6 @@
           });
           return;
         }
-        const isAlreadyAdmitted = Boolean(
-          existingRosterStu && (existingRosterStu.status === 'IN_EXAM' || existingRosterStu.status === 'LOCKED_CHEAT')
-        );
-        if (ts.status === 'STARTED' && !msg.isLockedByCheat && !msg.hasRecoverableDraft && !isAlreadyAdmitted) {
-          sendToSpecificStudent(msg.studentId, conn, {
-            type: 'REJECT_LATE',
-            targetClass: ts.targetClass,
-            reason: `The teacher has already clicked "Start Timer" for Class ${ts.targetClass}. Late entry is not permitted!`
-          });
-          return;
-        }
         sendToSpecificStudent(msg.studentId, conn, {
           type: 'EXAM_PACKAGE',
           payload: buildTeacherExamPayload(),
@@ -3655,14 +3719,6 @@
       }
 
       if (msg.type === 'JOIN_LOBBY') {
-        if (ts.status === 'STARTED') {
-          sendToSpecificStudent(msg.studentId, conn, {
-            type: 'REJECT_LATE',
-            targetClass: ts.targetClass,
-            reason: `The teacher has already clicked "Start Timer" for Class ${ts.targetClass}. Late entry is not permitted!`
-          });
-          return;
-        }
         if (ts.status === 'ENDED') {
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'END_EXAM',
@@ -3670,40 +3726,84 @@
           });
           return;
         }
-        if (!ts.roster[msg.studentId] && Object.keys(ts.roster).length >= MAX_STUDENTS_PER_SESSION) {
+        const existing = ts.roster[msg.studentId];
+        if (!existing && Object.keys(ts.roster).length >= MAX_STUDENTS_PER_SESSION) {
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'ROOM_FULL',
             reason: `This exam session has reached maximum capacity (${MAX_STUDENTS_PER_SESSION}/${MAX_STUDENTS_PER_SESSION} students).`
           });
           return;
         }
+        if (ts.status === 'STARTED' && existing && (existing.status === 'IN_EXAM' || existing.status === 'WAITING')) {
+          existing.status = 'IN_EXAM';
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'START_EXAM',
+            payload: buildTeacherExamPayload(),
+            startedAt: ts.startedAt,
+            durationMinutes: state.config.durationMinutes
+          });
+          scheduleTeacherUIUpdate();
+          return;
+        }
+        const isLate = ts.status === 'STARTED';
         ts.roster[msg.studentId] = {
+          ...(existing || {}),
           studentId: msg.studentId,
-          name: msg.name || 'Candidate',
-          className: msg.className || ts.targetClass,
-          status: 'WAITING',
-          violations: 0,
-          score10: null,
+          name: msg.name || (existing && existing.name) || 'Candidate',
+          className: msg.className || (existing && existing.className) || ts.targetClass,
+          status: isLate ? 'WAITING_LATE' : 'WAITING',
+          lateEntry: isLate,
+          violations: (existing && existing.violations) || 0,
+          unlockCount: (existing && existing.unlockCount) || 0,
+          lockThreshold: (existing && existing.lockThreshold) || state.config.maxViolations,
+          score10: (existing && existing.score10 !== undefined) ? existing.score10 : null,
           updatedAt: getTimeString()
         };
+        if (isLate && (!existing || existing.status !== 'WAITING_LATE')) {
+          showToast(
+            `Thí sinh vào sau: ${ts.roster[msg.studentId].name} (${ts.roster[msg.studentId].className}) đang chờ duyệt trong phòng chờ.`,
+            'info'
+          );
+        }
         scheduleTeacherUIUpdate();
         return;
       }
 
-      if (msg.type === 'HELLO_LOCKED_STUDENT') {
-        if (!ts.roster[msg.studentId]) {
-          ts.roster[msg.studentId] = {
-            studentId: msg.studentId,
-            name: msg.name || 'Locked Candidate',
-            className: msg.className || ts.targetClass,
-            status: 'LOCKED_CHEAT',
-            violations: state.config.maxViolations,
-            score10: null,
-            updatedAt: getTimeString()
-          };
-        } else {
-          ts.roster[msg.studentId].status = 'LOCKED_CHEAT';
+      if (msg.type === 'LOBBY_PING') {
+        if (ts.status === 'ENDED') {
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'END_EXAM',
+            reason: 'This exam session has ended.'
+          });
+          return;
         }
+        const existing = ts.roster[msg.studentId];
+        if (ts.status === 'STARTED' && existing && (existing.status === 'IN_EXAM' || existing.status === 'WAITING')) {
+          existing.status = 'IN_EXAM';
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'START_EXAM',
+            payload: buildTeacherExamPayload(),
+            startedAt: ts.startedAt,
+            durationMinutes: state.config.durationMinutes
+          });
+        }
+        return;
+      }
+
+      if (msg.type === 'HELLO_LOCKED_STUDENT') {
+        const prev = ts.roster[msg.studentId] || {};
+        ts.roster[msg.studentId] = {
+          ...prev,
+          studentId: msg.studentId,
+          name: msg.name || prev.name || 'Locked Candidate',
+          className: msg.className || prev.className || ts.targetClass,
+          status: 'LOCKED_CHEAT',
+          violations: Math.max(Number(msg.violations) || 0, Number(prev.violations) || 0, state.config.maxViolations),
+          unlockCount: Math.max(Number(msg.unlockCount) || 0, Number(prev.unlockCount) || 0),
+          lockThreshold: Math.max(Number(msg.lockThreshold) || 0, Number(prev.lockThreshold) || 0, state.config.maxViolations),
+          score10: prev.score10 !== undefined ? prev.score10 : null,
+          updatedAt: getTimeString()
+        };
         scheduleTeacherUIUpdate();
         return;
       }
@@ -3718,13 +3818,21 @@
           ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100))
           : 0;
 
+        const incomingStatus = msg.status || prev.status || 'IN_EXAM';
+        const nextStatus = (prev.status === 'SUBMITTED' && incomingStatus !== 'SUBMITTED')
+          ? 'SUBMITTED'
+          : incomingStatus;
+
         ts.roster[msg.studentId] = {
           ...prev,
           studentId: msg.studentId,
           name: msg.name || prev.name || 'Candidate',
           className: msg.className || prev.className || ts.targetClass,
-          status: msg.status || prev.status || 'IN_EXAM',
+          status: nextStatus,
           violations: typeof msg.violations === 'number' ? msg.violations : (prev.violations || 0),
+          unlockCount: typeof msg.unlockCount === 'number' ? msg.unlockCount : (prev.unlockCount || 0),
+          lockThreshold: typeof msg.lockThreshold === 'number' ? msg.lockThreshold : (prev.lockThreshold || state.config.maxViolations),
+          confirmedInExam: msg.confirmedStart ? true : (prev.confirmedInExam || msg.status === 'IN_EXAM' || msg.status === 'SUBMITTED'),
           answeredCount,
           totalQuestions,
           progressPct: msg.status === 'SUBMITTED' ? Math.max(progressPct, prev.progressPct || 0) : progressPct,
@@ -3735,6 +3843,7 @@
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
           latestViolationTime: msg.newViolationEvent ? msg.newViolationEvent.time : (prev.latestViolationTime || ''),
+          liveGrade: msg.liveGrade || prev.liveGrade || null,
           score10: msg.score10 !== undefined && msg.score10 !== null ? msg.score10 : prev.score10,
           earnedPoints: msg.earnedPoints !== undefined ? msg.earnedPoints : prev.earnedPoints,
           maxPoints: msg.maxPoints !== undefined ? msg.maxPoints : prev.maxPoints,
@@ -3763,11 +3872,11 @@
               reason: msg.newViolationEvent.reason || 'Vi phạm quy chế phòng thi',
               category: classifyViolationReason(msg.newViolationEvent.reason || ''),
               count: msg.newViolationEvent.count || ts.roster[msg.studentId].violations,
-              maxViolations: msg.newViolationEvent.maxViolations || state.config.maxViolations,
+              maxViolations: msg.newViolationEvent.maxViolations || ts.roster[msg.studentId].lockThreshold || state.config.maxViolations,
               locked: Boolean(msg.newViolationEvent.locked)
             });
             showToast(
-              `Cảnh báo gian lận: ${ts.roster[msg.studentId].name} (${ts.roster[msg.studentId].className}) — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
+              `Cảnh báo gian lận: ${ts.roster[msg.studentId].name} (${ts.roster[msg.studentId].className}) — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations || state.config.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
               msg.newViolationEvent.locked ? 'error' : 'warning'
             );
           }
@@ -3788,11 +3897,8 @@
             ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
             : state.config.durationMinutes * 60;
 
-          if (ts.roster[msg.studentId]) {
-            ts.roster[msg.studentId].status = 'IN_EXAM';
-            ts.roster[msg.studentId].violations = 0;
-            ts.roster[msg.studentId].updatedAt = getTimeString();
-          }
+          if (!ts.roster[msg.studentId]) ts.roster[msg.studentId] = stu;
+          const unlockMeta = computeCumulativeUnlockState(ts.roster[msg.studentId], state.config.maxViolations);
 
           // Consume this PIN and IMMEDIATELY generate a brand-new 6-digit PIN in its place
           ts.unlockPins.splice(matchIdx, 1);
@@ -3815,12 +3921,15 @@
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'UNLOCK_APPROVED',
             startedAt: ts.startedAt,
-            remainingSec
+            remainingSec,
+            accumulatedViolations: unlockMeta.keptViolations,
+            unlockCount: unlockMeta.nextUnlockCount,
+            lockThreshold: unlockMeta.nextLockThreshold
           });
           syncTeacherSessionToArchive();
           updateTeacherLiveControlUI();
           showToast(
-            `${stu.name} đã dùng mã ${consumedCode} để khôi phục bài! Hệ thống vừa tự tạo thêm mã mới: ${replacementCode}`,
+            `${stu.name} đã dùng mã ${consumedCode} để khôi phục bài (giữ nguyên ${unlockMeta.keptViolations} lỗi, ngưỡng khóa mới: ${unlockMeta.nextLockThreshold})! Mã mới: ${replacementCode}`,
             'success'
           );
         } else {
@@ -3919,22 +4028,83 @@
       }
     }
 
-    function teacherDirectUnlockStudent(studentId) {
+    function teacherApproveLateStudent(studentId) {
       const ts = state.teacherSession;
-      if (!ts.id || !ts.roster[studentId]) return;
+      const stu = ts.roster && ts.roster[studentId];
+      if (!ts.id || !stu || ts.status === 'ENDED') return;
       const remainingSec = ts.startedAt
         ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : state.config.durationMinutes * 60;
-      ts.roster[studentId].status = 'IN_EXAM';
-      ts.roster[studentId].violations = 0;
-      sendToSpecificStudent(studentId, null, {
-        type: 'UNLOCK_APPROVED',
-        startedAt: ts.startedAt,
-        remainingSec
+      const examTotalQ = state.config.sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
+      const firstSecTitle = state.config.sections[0] ? state.config.sections[0].title : 'Section 1';
+
+      stu.status = 'IN_EXAM';
+      stu.lateEntry = true;
+      stu.confirmedInExam = false;
+      stu.answeredCount = stu.answeredCount || 0;
+      stu.totalQuestions = examTotalQ;
+      stu.progressPct = stu.progressPct || 0;
+      stu.currentSectionIdx = 0;
+      stu.currentSectionTitle = firstSecTitle;
+      stu.updatedAt = getTimeString();
+
+      const latePacket = {
+        type: 'LATE_ENTRY_APPROVED',
+        payload: buildTeacherExamPayload(),
+        startedAt: ts.startedAt || Date.now(),
+        remainingSec,
+        durationMinutes: state.config.durationMinutes
+      };
+      sendToSpecificStudent(studentId, null, latePacket);
+
+      [1200, 2800].forEach(delay => {
+        setTimeout(() => {
+          const curStu = ts.roster && ts.roster[studentId];
+          if (ts.status !== 'ENDED' && curStu && curStu.status === 'IN_EXAM' && !curStu.confirmedInExam) {
+            sendToSpecificStudent(studentId, null, latePacket);
+          }
+        }, delay);
       });
       syncTeacherSessionToArchive();
       updateTeacherLiveControlUI();
-      showToast(`Đã mở khóa trực tiếp cho ${ts.roster[studentId].name}!`, 'success');
+      showToast(`Đã duyệt ${stu.name} (${stu.className}) vào phòng thi!`, 'success');
+    }
+
+    function teacherApproveAllLateStudents() {
+      const ts = state.teacherSession;
+      if (!ts.id) return;
+      const pendingIds = Object.keys(ts.roster || {}).filter(id => ts.roster[id].status === 'WAITING_LATE');
+      pendingIds.forEach(id => teacherApproveLateStudent(id));
+    }
+
+    function teacherDirectUnlockStudent(studentId) {
+      const ts = state.teacherSession;
+      const stu = ts.roster && ts.roster[studentId];
+      if (!ts.id || !stu) return;
+      const remainingSec = ts.startedAt
+        ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
+        : state.config.durationMinutes * 60;
+      let unlockMeta;
+      if (stu.status !== 'LOCKED_CHEAT') {
+        unlockMeta = {
+          keptViolations: Number(stu.violations) || 0,
+          nextUnlockCount: Number(stu.unlockCount) || 0,
+          nextLockThreshold: Number(stu.lockThreshold) || state.config.maxViolations
+        };
+      } else {
+        unlockMeta = computeCumulativeUnlockState(stu, state.config.maxViolations);
+      }
+      sendToSpecificStudent(studentId, null, {
+        type: 'UNLOCK_APPROVED',
+        startedAt: ts.startedAt,
+        remainingSec,
+        accumulatedViolations: unlockMeta.keptViolations,
+        unlockCount: unlockMeta.nextUnlockCount,
+        lockThreshold: unlockMeta.nextLockThreshold
+      });
+      syncTeacherSessionToArchive();
+      updateTeacherLiveControlUI();
+      showToast(`Đã mở khóa trực tiếp cho ${stu.name} (cộng dồn ${unlockMeta.keptViolations} lỗi, ngưỡng khóa mới: ${unlockMeta.nextLockThreshold})!`, 'success');
     }
 
     function teacherStartExamTimer() {
@@ -3942,18 +4112,20 @@
       if (!ts.id || ts.status !== 'WAITING') return;
       ts.status = 'STARTED';
       ts.startedAt = Date.now();
+      const examPayload = buildTeacherExamPayload();
       writeRoomStateToStorage(ts.id, {
         status: 'STARTED',
         startedAt: ts.startedAt,
         targetClass: ts.targetClass,
-        payload: buildTeacherExamPayload()
+        payload: examPayload
       });
 
       const examTotalQ = state.config.sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
       const firstSecTitle = state.config.sections[0] ? state.config.sections[0].title : 'Section 1';
       Object.keys(ts.roster).forEach(sid => {
-        if (ts.roster[sid].status === 'WAITING') {
+        if (ts.roster[sid].status === 'WAITING' || ts.roster[sid].status === 'WAITING_LATE') {
           ts.roster[sid].status = 'IN_EXAM';
+          ts.roster[sid].confirmedInExam = false;
           ts.roster[sid].answeredCount = 0;
           ts.roster[sid].totalQuestions = examTotalQ;
           ts.roster[sid].progressPct = 0;
@@ -3962,10 +4134,24 @@
         }
       });
 
-      broadcastToAllStudents({
+      const startPacket = {
         type: 'START_EXAM',
+        payload: examPayload,
         startedAt: ts.startedAt,
         durationMinutes: state.config.durationMinutes
+      };
+      broadcastToAllStudents(startPacket);
+
+      [1000, 2500].forEach(delay => {
+        setTimeout(() => {
+          if (ts.status !== 'STARTED') return;
+          Object.keys(ts.roster).forEach(sid => {
+            const s = ts.roster[sid];
+            if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
+              sendToSpecificStudent(sid, null, startPacket);
+            }
+          });
+        }, delay);
       });
 
       document.getElementById('btn-start-timer').disabled = true;
@@ -3977,12 +4163,29 @@
         if (remain <= 0) {
           clearInterval(ts.clockInterval);
           ts.clockInterval = null;
+          ts.status = 'ENDED';
+          clearPersistedTeacherSession();
+          writeRoomStateToStorage(ts.id, {
+            status: 'ENDED',
+            startedAt: ts.startedAt,
+            targetClass: ts.targetClass
+          });
+          broadcastToAllStudents({ type: 'END_EXAM', reason: 'Official exam time expired.' });
+          setTimeout(() => {
+            const cnt = finalizeIncompleteStudentsInRoster(ts.roster, ts.startedAt, state.config.sections);
+            if (cnt > 0) {
+              updateTeacherLiveControlUI();
+              syncTeacherSessionToArchive();
+              showToast(`Hết giờ thi! Đã tự động chốt điểm cho ${cnt} bài làm dang dở.`, 'info');
+            }
+          }, 2500);
         }
       }, 1000);
 
       syncTeacherSessionToArchive();
       updateTeacherLiveControlUI();
-      showToast('Đã bắt đầu tính giờ! Học sinh trong phòng chờ đã tự động vào làm bài toàn màn hình và khóa link vào muộn.', 'success');
+      persistActiveTeacherSession();
+      showToast('Đã bắt đầu tính giờ! Học sinh trong phòng chờ đã tự động vào làm bài toàn màn hình.', 'success');
     }
 
     function teacherEndExamSession() {
@@ -3990,12 +4193,13 @@
       if (!ts.id) return;
       openConfirmModal({
         title: 'Kết thúc phiên thi ngay bây giờ?',
-        message: 'Tất cả học sinh đang làm bài sẽ bị tự động thu bài ngay lập tức.',
+        message: 'Tất cả học sinh đang làm bài sẽ bị tự động thu bài và chốt điểm ngay lập tức.',
         okText: 'Kết thúc & Thu bài',
         cancelText: 'Hủy',
         danger: true,
         onConfirm: () => {
           ts.status = 'ENDED';
+          clearPersistedTeacherSession();
           if (ts.clockInterval) { clearInterval(ts.clockInterval); ts.clockInterval = null; }
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
@@ -4010,7 +4214,16 @@
           document.getElementById('btn-end-room').disabled = true;
           syncTeacherSessionToArchive();
           updateTeacherLiveControlUI();
-          showToast('Đã kết thúc phiên thi, lưu vào kho Thống kê kết quả và gửi lệnh thu bài!', 'info');
+          showToast('Đã kết thúc phiên thi và gửi lệnh thu bài!', 'info');
+
+          setTimeout(() => {
+            const cnt = finalizeIncompleteStudentsInRoster(ts.roster, ts.startedAt, state.config.sections);
+            if (cnt > 0) {
+              updateTeacherLiveControlUI();
+              syncTeacherSessionToArchive();
+              showToast(`Đã tự động chốt & cập nhật điểm cho ${cnt} bài làm dang dở.`, 'info');
+            }
+          }, 2500);
         }
       });
     }
@@ -4218,10 +4431,11 @@
     function updateTeacherLiveControlUI() {
       const ts = state.teacherSession;
       if (!ts.id) return;
+      persistActiveTeacherSession();
       const badge = document.getElementById('teacher-room-status-badge');
       const statusLabels = {
         WAITING: { text: 'PHÒNG CHỜ (WAITING)', cls: 'bg-amber-100 text-amber-800' },
-        STARTED: { text: 'ĐANG TÍNH GIỜ (KHÓA VÀO MUỘN)', cls: 'bg-emerald-100 text-emerald-800' },
+        STARTED: { text: 'ĐANG TÍNH GIỜ (DUYỆT VÀO SAU)', cls: 'bg-emerald-100 text-emerald-800' },
         ENDED: { text: 'ĐÃ KẾT THÚC (ENDED)', cls: 'bg-slate-200 text-slate-700' }
       };
       const st = statusLabels[ts.status] || statusLabels.WAITING;
@@ -4253,15 +4467,20 @@
 
       const defaultTotalQ = state.config.sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
       const list = Object.values(ts.roster);
-      const countWaiting = list.filter(s => s.status === 'WAITING').length;
+      const countWaiting = list.filter(s => s.status === 'WAITING' || s.status === 'WAITING_LATE').length;
+      const countWaitingLate = list.filter(s => s.status === 'WAITING_LATE').length;
       const countInExam = list.filter(s => s.status === 'IN_EXAM').length;
       const countSub = list.filter(s => s.status === 'SUBMITTED').length;
       const countLocked = list.filter(s => s.status === 'LOCKED_CHEAT').length;
+      const approveAllBtn = document.getElementById('btn-approve-all-late');
+      const approveAllCountEl = document.getElementById('count-waiting-late');
+      if (approveAllBtn) approveAllBtn.classList.toggle('hidden', countWaitingLate === 0);
+      if (approveAllCountEl) approveAllCountEl.textContent = String(countWaitingLate);
       const totalViolations = list.reduce((sum, s) => sum + (s.violations || 0), 0);
       const flaggedStudentsCount = list.filter(s => (s.violations || 0) > 0 || s.status === 'LOCKED_CHEAT').length;
-      const activeParticipants = list.filter(s => s.status !== 'WAITING');
+      const activeParticipants = list.filter(s => s.status !== 'WAITING' && s.status !== 'WAITING_LATE');
       const getStudentPct = (stu) => {
-        if (stu.status === 'WAITING') return 0;
+        if (stu.status === 'WAITING' || stu.status === 'WAITING_LATE') return 0;
         const totQ = stu.totalQuestions || defaultTotalQ;
         const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
         return totQ > 0 ? Math.min(100, Math.round((ansQ / totQ) * 100)) : 0;
@@ -4311,7 +4530,7 @@
         }
         return true;
       }).sort((a, b) => {
-        const prio = (s) => s.status === 'LOCKED_CHEAT' ? 0 : (s.violations > 0 ? 1 : (s.status === 'IN_EXAM' ? 2 : 3));
+        const prio = (s) => s.status === 'WAITING_LATE' ? 0 : (s.status === 'LOCKED_CHEAT' ? 1 : (s.violations > 0 ? 2 : (s.status === 'IN_EXAM' ? 3 : 4)));
         return prio(a) - prio(b) || (b.violations || 0) - (a.violations || 0);
       });
 
@@ -4326,6 +4545,7 @@
 
       const statusMeta = {
         WAITING: { text: 'Phòng chờ', cls: 'bg-amber-100 text-amber-800' },
+        WAITING_LATE: { text: 'Chờ duyệt (Vào sau)', cls: 'bg-orange-100 text-orange-800 border border-orange-300 animate-pulse' },
         IN_EXAM: { text: 'Đang làm bài', cls: 'bg-[#E6EFE8] text-indigo-800' },
         SUBMITTED: { text: 'Đã nộp bài', cls: 'bg-emerald-100 text-emerald-800' },
         LOCKED_CHEAT: { text: 'Bị khóa vi phạm', cls: 'bg-[#F3E9DB] text-rose-800' }
@@ -4336,6 +4556,7 @@
         const totQ = stu.totalQuestions || defaultTotalQ;
         const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
         const pct = getStudentPct(stu);
+        const stuThreshold = stu.lockThreshold || state.config.maxViolations;
         const barColor = stu.status === 'LOCKED_CHEAT'
           ? 'bg-[#A94438]'
           : stu.status === 'SUBMITTED'
@@ -4343,7 +4564,7 @@
             : 'bg-gradient-to-r from-[#1B4332] to-sky-500';
 
         return `
-          <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/70' : ''}">
+          <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/70' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}">
             <td class="px-3.5 py-3">
               <div class="font-bold text-slate-900">${escapeHTML(stu.name)}</div>
               <div class="text-[10px] font-semibold text-slate-500">Lớp ${escapeHTML(stu.className)} • ${escapeHTML(stu.updatedAt || '')}</div>
@@ -4357,7 +4578,7 @@
             <td class="px-3.5 py-3">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span class="text-slate-700 font-mono">${stu.status === 'WAITING' ? 'Chưa bắt đầu' : `${ansQ}/${totQ} câu`}</span>
+                  <span class="text-slate-700 font-mono">${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? 'Chưa bắt đầu' : `${ansQ}/${totQ} câu`}</span>
                   <span class="text-indigo-700 font-mono">${pct}%</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -4366,7 +4587,8 @@
               </div>
             </td>
             <td class="px-3.5 py-3 text-center">
-              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-mono text-[11px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${state.config.maxViolations}</span>
+              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-mono text-[11px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${stuThreshold}</span>
+              ${(stu.unlockCount || 0) > 0 ? `<div class="text-[9px] text-amber-700 font-extrabold mt-0.5">Đã mở khóa ${stu.unlockCount} lần</div>` : ''}
               ${stu.latestViolation ? `<div class="text-[9px] text-rose-600 font-bold truncate max-w-[115px] mx-auto mt-0.5" title="${escapeHTML(stu.latestViolation)}">${escapeHTML(classifyViolationReason(stu.latestViolation))}</div>` : ''}
             </td>
             <td class="px-3.5 py-3 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
@@ -4375,6 +4597,10 @@
                 <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[11px]" title="Xem chi tiết tiến độ & nhật ký">
                   <i class="fa-solid fa-magnifying-glass-chart"></i>
                 </button>
+                ${stu.status === 'WAITING_LATE'
+                  ? `<button type="button" onclick="teacherApproveLateStudent('${escapeHTML(stu.studentId)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]"><i class="fa-solid fa-check mr-1"></i>Duyệt vào thi</button>`
+                  : ''
+                }
                 ${stu.status === 'LOCKED_CHEAT'
                   ? `<button type="button" onclick="teacherDirectUnlockStudent('${escapeHTML(stu.studentId)}')" class="px-2.5 py-1 rounded-lg bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-[11px]"><i class="fa-solid fa-unlock"></i> Mở khóa</button>`
                   : ''
@@ -5425,8 +5651,10 @@
       document.getElementById('btn-dual-end-room').disabled = false;
       document.getElementById('btn-dual-zoom-qr').disabled = false;
 
+      clearPersistedTeacherSession();
       keys.forEach(slot => syncDualRoomToArchive(slot));
       updateDualLiveControlUI();
+      persistActiveDualSession();
       const summaryCodes = keys.map(k => `${ds.rooms[k].label} (#${ds.rooms[k].id})`).join(', ');
       showToast(`Đã xuất bản song song ${keys.length} mã đề [${summaryCodes}] cho lớp ${ds.targetClass} — gộp danh sách theo thứ tự vào phòng chờ!`, 'success');
     }
@@ -5469,15 +5697,6 @@
           });
           return;
         }
-        const isAlreadyAdmitted = Boolean(existingStu && (existingStu.status === 'IN_EXAM' || existingStu.status === 'LOCKED_CHEAT'));
-        if (room.status === 'STARTED' && !msg.isLockedByCheat && !msg.hasRecoverableDraft && !isAlreadyAdmitted) {
-          sendToDualSpecificStudent(slot, msg.studentId, conn, {
-            type: 'REJECT_LATE',
-            targetClass: ds.targetClass,
-            reason: `The teacher has already clicked "Start Timer" for Class ${ds.targetClass} (${room.label}). Late entry is not permitted!`
-          });
-          return;
-        }
         sendToDualSpecificStudent(slot, msg.studentId, conn, {
           type: 'EXAM_PACKAGE',
           payload: buildDualExamPayload(slot),
@@ -5488,14 +5707,6 @@
       }
 
       if (msg.type === 'JOIN_LOBBY') {
-        if (room.status === 'STARTED') {
-          sendToDualSpecificStudent(slot, msg.studentId, conn, {
-            type: 'REJECT_LATE',
-            targetClass: ds.targetClass,
-            reason: `The teacher has already clicked "Start Timer" for Class ${ds.targetClass} (${room.label}). Late entry is not permitted!`
-          });
-          return;
-        }
         if (room.status === 'ENDED') {
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'END_EXAM',
@@ -5503,48 +5714,90 @@
           });
           return;
         }
-        if (!room.roster[msg.studentId] && Object.keys(room.roster).length >= MAX_STUDENTS_PER_SESSION) {
+        const prev = room.roster[msg.studentId];
+        if (!prev && Object.keys(room.roster).length >= MAX_STUDENTS_PER_SESSION) {
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'ROOM_FULL',
             reason: `This exam room has reached maximum capacity (${MAX_STUDENTS_PER_SESSION}/${MAX_STUDENTS_PER_SESSION} students).`
           });
           return;
         }
-        const prev = room.roster[msg.studentId];
+        if (room.status === 'STARTED' && prev && (prev.status === 'IN_EXAM' || prev.status === 'WAITING')) {
+          prev.status = 'IN_EXAM';
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'START_EXAM',
+            payload: buildDualExamPayload(slot),
+            startedAt: room.startedAt,
+            durationMinutes: ds.durationMinutes
+          });
+          scheduleDualUIUpdate();
+          return;
+        }
+        const isLate = room.status === 'STARTED';
         const pos = allocateGlobalJoinOrder(prev);
         room.roster[msg.studentId] = {
           ...(prev || {}),
           studentId: msg.studentId,
           name: msg.name || (prev && prev.name) || 'Candidate',
           className: msg.className || (prev && prev.className) || ds.targetClass,
-          status: 'WAITING',
+          status: isLate ? 'WAITING_LATE' : 'WAITING',
+          lateEntry: isLate,
           violations: (prev && prev.violations) || 0,
+          unlockCount: (prev && prev.unlockCount) || 0,
+          lockThreshold: (prev && prev.lockThreshold) || ds.maxViolations,
           score10: (prev && prev.score10 !== undefined) ? prev.score10 : null,
           joinOrder: pos.joinOrder,
           joinedAt: pos.joinedAt,
           updatedAt: getTimeString()
         };
+        if (isLate && (!prev || prev.status !== 'WAITING_LATE')) {
+          showToast(
+            `[${room.label}] Thí sinh vào sau: ${room.roster[msg.studentId].name} (${room.roster[msg.studentId].className}) đang chờ duyệt.`,
+            'info'
+          );
+        }
         scheduleDualUIUpdate();
         return;
       }
 
-      if (msg.type === 'HELLO_LOCKED_STUDENT') {
-        if (!room.roster[msg.studentId]) {
-          const pos = allocateGlobalJoinOrder(null);
-          room.roster[msg.studentId] = {
-            studentId: msg.studentId,
-            name: msg.name || 'Locked Candidate',
-            className: msg.className || ds.targetClass,
-            status: 'LOCKED_CHEAT',
-            violations: ds.maxViolations,
-            score10: null,
-            joinOrder: pos.joinOrder,
-            joinedAt: pos.joinedAt,
-            updatedAt: getTimeString()
-          };
-        } else {
-          room.roster[msg.studentId].status = 'LOCKED_CHEAT';
+      if (msg.type === 'LOBBY_PING') {
+        if (room.status === 'ENDED') {
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'END_EXAM',
+            reason: 'This exam session has ended.'
+          });
+          return;
         }
+        const prev = room.roster[msg.studentId];
+        if (room.status === 'STARTED' && prev && (prev.status === 'IN_EXAM' || prev.status === 'WAITING')) {
+          prev.status = 'IN_EXAM';
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'START_EXAM',
+            payload: buildDualExamPayload(slot),
+            startedAt: room.startedAt,
+            durationMinutes: ds.durationMinutes
+          });
+        }
+        return;
+      }
+
+      if (msg.type === 'HELLO_LOCKED_STUDENT') {
+        const prev = room.roster[msg.studentId] || null;
+        const pos = allocateGlobalJoinOrder(prev);
+        room.roster[msg.studentId] = {
+          ...(prev || {}),
+          studentId: msg.studentId,
+          name: msg.name || (prev && prev.name) || 'Locked Candidate',
+          className: msg.className || (prev && prev.className) || ds.targetClass,
+          status: 'LOCKED_CHEAT',
+          violations: Math.max(Number(msg.violations) || 0, Number(prev && prev.violations) || 0, ds.maxViolations),
+          unlockCount: Math.max(Number(msg.unlockCount) || 0, Number(prev && prev.unlockCount) || 0),
+          lockThreshold: Math.max(Number(msg.lockThreshold) || 0, Number(prev && prev.lockThreshold) || 0, ds.maxViolations),
+          score10: (prev && prev.score10 !== undefined) ? prev.score10 : null,
+          joinOrder: pos.joinOrder,
+          joinedAt: pos.joinedAt,
+          updatedAt: getTimeString()
+        };
         scheduleDualUIUpdate();
         return;
       }
@@ -5556,13 +5809,21 @@
         const answeredCount = msg.answeredCount !== undefined ? msg.answeredCount : (prev.answeredCount || 0);
         const progressPct = totalQuestions > 0 ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0;
 
+        const incomingStatus = msg.status || prev.status || 'IN_EXAM';
+        const nextStatus = (prev.status === 'SUBMITTED' && incomingStatus !== 'SUBMITTED')
+          ? 'SUBMITTED'
+          : incomingStatus;
+
         room.roster[msg.studentId] = {
           ...prev,
           studentId: msg.studentId,
           name: msg.name || prev.name || 'Candidate',
           className: msg.className || prev.className || ds.targetClass,
-          status: msg.status || prev.status || 'IN_EXAM',
+          status: nextStatus,
           violations: typeof msg.violations === 'number' ? msg.violations : (prev.violations || 0),
+          unlockCount: typeof msg.unlockCount === 'number' ? msg.unlockCount : (prev.unlockCount || 0),
+          lockThreshold: typeof msg.lockThreshold === 'number' ? msg.lockThreshold : (prev.lockThreshold || ds.maxViolations),
+          confirmedInExam: msg.confirmedStart ? true : (prev.confirmedInExam || msg.status === 'IN_EXAM' || msg.status === 'SUBMITTED'),
           answeredCount,
           totalQuestions,
           progressPct: msg.status === 'SUBMITTED' ? Math.max(progressPct, prev.progressPct || 0) : progressPct,
@@ -5573,6 +5834,7 @@
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
           latestViolationTime: msg.newViolationEvent ? msg.newViolationEvent.time : (prev.latestViolationTime || ''),
+          liveGrade: msg.liveGrade || prev.liveGrade || null,
           score10: msg.score10 !== undefined && msg.score10 !== null ? msg.score10 : prev.score10,
           earnedPoints: msg.earnedPoints !== undefined ? msg.earnedPoints : prev.earnedPoints,
           maxPoints: msg.maxPoints !== undefined ? msg.maxPoints : prev.maxPoints,
@@ -5605,11 +5867,11 @@
               reason: msg.newViolationEvent.reason || 'Vi phạm quy chế phòng thi',
               category: classifyViolationReason(msg.newViolationEvent.reason || ''),
               count: msg.newViolationEvent.count || room.roster[msg.studentId].violations,
-              maxViolations: msg.newViolationEvent.maxViolations || ds.maxViolations,
+              maxViolations: msg.newViolationEvent.maxViolations || room.roster[msg.studentId].lockThreshold || ds.maxViolations,
               locked: Boolean(msg.newViolationEvent.locked)
             });
             showToast(
-              `[${room.label}] Cảnh báo gian lận: ${room.roster[msg.studentId].name} — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
+              `[${room.label}] Cảnh báo gian lận: ${room.roster[msg.studentId].name} — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations || ds.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
               msg.newViolationEvent.locked ? 'error' : 'warning'
             );
           }
@@ -5630,11 +5892,8 @@
             ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
             : ds.durationMinutes * 60;
 
-          if (room.roster[msg.studentId]) {
-            room.roster[msg.studentId].status = 'IN_EXAM';
-            room.roster[msg.studentId].violations = 0;
-            room.roster[msg.studentId].updatedAt = getTimeString();
-          }
+          if (!room.roster[msg.studentId]) room.roster[msg.studentId] = stu;
+          const unlockMeta = computeCumulativeUnlockState(room.roster[msg.studentId], ds.maxViolations);
 
           ds.unlockPins.splice(matchIdx, 1);
           if (!Array.isArray(ds.usedUnlockPins)) ds.usedUnlockPins = [];
@@ -5658,12 +5917,15 @@
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'UNLOCK_APPROVED',
             startedAt: room.startedAt,
-            remainingSec
+            remainingSec,
+            accumulatedViolations: unlockMeta.keptViolations,
+            unlockCount: unlockMeta.nextUnlockCount,
+            lockThreshold: unlockMeta.nextLockThreshold
           });
           syncDualRoomToArchive(slot);
           updateDualLiveControlUI();
           showToast(
-            `[${room.label}] ${stu.name} đã dùng mã chung ${consumedCode} để khôi phục bài! Đã tự sinh mã mới: ${replacementCode}`,
+            `[${room.label}] ${stu.name} đã dùng mã chung ${consumedCode} để khôi phục bài (giữ nguyên ${unlockMeta.keptViolations} lỗi, ngưỡng khóa mới: ${unlockMeta.nextLockThreshold})! Mã mới: ${replacementCode}`,
             'success'
           );
         } else {
@@ -5767,43 +6029,134 @@
       }
     }
 
-    function teacherDirectUnlockDualStudent(slot, studentId) {
+    function teacherApproveDualLateStudent(slot, studentId) {
       const ds = state.dualSession;
-      const room = ds.rooms[slot];
-      if (!room || !room.id || !room.roster[studentId]) return;
+      const room = ds.rooms && ds.rooms[slot];
+      const stu = room && room.roster && room.roster[studentId];
+      if (!room || !room.id || !stu || room.status === 'ENDED') return;
       const remainingSec = room.startedAt
         ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : ds.durationMinutes * 60;
-      room.roster[studentId].status = 'IN_EXAM';
-      room.roster[studentId].violations = 0;
-      room.roster[studentId].updatedAt = getTimeString();
-      sendToDualSpecificStudent(slot, studentId, null, {
-        type: 'UNLOCK_APPROVED',
-        startedAt: room.startedAt,
-        remainingSec
+      const sections = (room.examConfig && room.examConfig.sections) || state.config.sections;
+      const examTotalQ = sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
+      const firstSecTitle = sections[0] ? sections[0].title : 'Section 1';
+
+      stu.status = 'IN_EXAM';
+      stu.lateEntry = true;
+      stu.confirmedInExam = false;
+      stu.answeredCount = stu.answeredCount || 0;
+      stu.totalQuestions = examTotalQ;
+      stu.progressPct = stu.progressPct || 0;
+      stu.currentSectionIdx = 0;
+      stu.currentSectionTitle = firstSecTitle;
+      stu.updatedAt = getTimeString();
+
+      const latePacket = {
+        type: 'LATE_ENTRY_APPROVED',
+        payload: buildDualExamPayload(slot),
+        startedAt: room.startedAt || Date.now(),
+        remainingSec,
+        durationMinutes: ds.durationMinutes
+      };
+      sendToDualSpecificStudent(slot, studentId, null, latePacket);
+
+      [1200, 2800].forEach(delay => {
+        setTimeout(() => {
+          const curRoom = ds.rooms && ds.rooms[slot];
+          const curStu = curRoom && curRoom.roster && curRoom.roster[studentId];
+          if (curRoom && curRoom.status !== 'ENDED' && curStu && curStu.status === 'IN_EXAM' && !curStu.confirmedInExam) {
+            sendToDualSpecificStudent(slot, studentId, null, latePacket);
+          }
+        }, delay);
       });
       syncDualRoomToArchive(slot);
       updateDualLiveControlUI();
-      showToast(`[${room.label}] Đã mở khóa trực tiếp cho ${room.roster[studentId].name}!`, 'success');
+      showToast(`[${room.label}] Đã duyệt ${stu.name} (${stu.className}) vào phòng thi!`, 'success');
+    }
+
+    function teacherApproveAllDualLateStudents() {
+      const ds = state.dualSession;
+      getParallelSlotKeys().forEach(slot => {
+        const room = ds.rooms[slot];
+        if (!room || !room.roster) return;
+        Object.keys(room.roster)
+          .filter(id => room.roster[id].status === 'WAITING_LATE')
+          .forEach(id => teacherApproveDualLateStudent(slot, id));
+      });
+    }
+
+    function teacherDirectUnlockDualStudent(slot, studentId) {
+      const ds = state.dualSession;
+      const room = ds.rooms[slot];
+      const stu = room && room.roster && room.roster[studentId];
+      if (!room || !room.id || !stu) return;
+      const remainingSec = room.startedAt
+        ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
+        : ds.durationMinutes * 60;
+      let unlockMeta;
+      if (stu.status !== 'LOCKED_CHEAT') {
+        unlockMeta = {
+          keptViolations: Number(stu.violations) || 0,
+          nextUnlockCount: Number(stu.unlockCount) || 0,
+          nextLockThreshold: Number(stu.lockThreshold) || ds.maxViolations
+        };
+      } else {
+        unlockMeta = computeCumulativeUnlockState(stu, ds.maxViolations);
+      }
+      sendToDualSpecificStudent(slot, studentId, null, {
+        type: 'UNLOCK_APPROVED',
+        startedAt: room.startedAt,
+        remainingSec,
+        accumulatedViolations: unlockMeta.keptViolations,
+        unlockCount: unlockMeta.nextUnlockCount,
+        lockThreshold: unlockMeta.nextLockThreshold
+      });
+      syncDualRoomToArchive(slot);
+      updateDualLiveControlUI();
+      showToast(`[${room.label}] Đã mở khóa trực tiếp cho ${stu.name} (cộng dồn ${unlockMeta.keptViolations} lỗi, ngưỡng khóa mới: ${unlockMeta.nextLockThreshold})!`, 'success');
     }
 
     function startDualClockInterval() {
       const ds = state.dualSession;
       if (ds.clockInterval) clearInterval(ds.clockInterval);
-      ds.clockInterval = setInterval(() => {
-        const startedTimes = getParallelSlotKeys()
-          .map(k => ds.rooms[k] && ds.rooms[k].startedAt)
-          .filter(Boolean);
-        const refStart = startedTimes.length ? Math.min(...startedTimes) : null;
-        if (!refStart) return;
-        const remain = Math.max(0, Math.floor((refStart + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000));
+      const tickDual = () => {
+        const now = Date.now();
+        const keys = getParallelSlotKeys();
+        const activeRemains = [];
+        let endedAny = false;
+
+        keys.forEach(slot => {
+          const room = ds.rooms[slot];
+          if (!room || room.status !== 'STARTED' || !room.startedAt) return;
+          const remain = Math.max(0, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - now) / 1000));
+          if (remain <= 0) {
+            endSingleDualSlotInternal(slot);
+            endedAny = true;
+          } else {
+            activeRemains.push(remain);
+          }
+        });
+
         const el = document.getElementById('dual-live-clock');
-        if (el) el.textContent = formatDuration(remain);
-        if (remain <= 0) {
+        if (el) {
+          el.textContent = formatDuration(activeRemains.length ? Math.max(...activeRemains) : 0);
+        }
+
+        const allEnded = keys.length > 0 && keys.every(k => ds.rooms[k] && ds.rooms[k].status === 'ENDED');
+        if (allEnded) {
           clearInterval(ds.clockInterval);
           ds.clockInterval = null;
+          clearPersistedDualSession();
+          document.getElementById('btn-dual-start-timer').disabled = true;
+          document.getElementById('btn-dual-end-room').disabled = true;
+          updateDualLiveControlUI();
+        } else if (endedAny) {
+          persistActiveDualSession();
+          updateDualLiveControlUI();
         }
-      }, 1000);
+      };
+      tickDual();
+      ds.clockInterval = setInterval(tickDual, 1000);
     }
 
     function startSingleDualSlotInternal(slot, sharedStartedAt) {
@@ -5812,20 +6165,22 @@
       if (!room || !room.id || room.status !== 'WAITING') return false;
       room.status = 'STARTED';
       room.startedAt = sharedStartedAt || Date.now();
+      const slotPayload = buildDualExamPayload(slot);
 
       writeRoomStateToStorage(room.id, {
         status: 'STARTED',
         startedAt: room.startedAt,
         targetClass: ds.targetClass,
-        payload: buildDualExamPayload(slot)
+        payload: slotPayload
       });
 
       const sections = (room.examConfig && room.examConfig.sections) || [];
       const examTotalQ = sections.reduce((s, sec) => s + (sec.questions || []).length, 0);
       const firstSecTitle = sections[0] ? sections[0].title : 'Section 1';
       Object.keys(room.roster).forEach(sid => {
-        if (room.roster[sid].status === 'WAITING') {
+        if (room.roster[sid].status === 'WAITING' || room.roster[sid].status === 'WAITING_LATE') {
           room.roster[sid].status = 'IN_EXAM';
+          room.roster[sid].confirmedInExam = false;
           room.roster[sid].answeredCount = 0;
           room.roster[sid].totalQuestions = examTotalQ;
           room.roster[sid].progressPct = 0;
@@ -5834,11 +6189,26 @@
         }
       });
 
-      broadcastToDualSlot(slot, {
+      const startPacket = {
         type: 'START_EXAM',
+        payload: slotPayload,
         startedAt: room.startedAt,
         durationMinutes: ds.durationMinutes
+      };
+      broadcastToDualSlot(slot, startPacket);
+
+      [1000, 2500].forEach(delay => {
+        setTimeout(() => {
+          if (room.status !== 'STARTED') return;
+          Object.keys(room.roster).forEach(sid => {
+            const s = room.roster[sid];
+            if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
+              sendToDualSpecificStudent(slot, sid, null, startPacket);
+            }
+          });
+        }, delay);
       });
+
       const btnS = document.getElementById(`btn-dual-start-${slot}`);
       if (btnS) btnS.disabled = true;
       syncDualRoomToArchive(slot);
@@ -5859,7 +6229,8 @@
       document.getElementById('btn-dual-start-timer').disabled = true;
       startDualClockInterval();
       updateDualLiveControlUI();
-      showToast(`Đã bắt đầu tính giờ đồng thời cho cả ${keys.length} mã đề! Link vào muộn đã tự khóa.`, 'success');
+      persistActiveDualSession();
+      showToast(`Đã bắt đầu tính giờ đồng thời cho cả ${keys.length} mã đề!`, 'success');
     }
 
     function teacherStartSingleDualSlot(slot) {
@@ -5873,6 +6244,7 @@
       }
       startDualClockInterval();
       updateDualLiveControlUI();
+      persistActiveDualSession();
       showToast(`Đã bắt đầu tính giờ riêng cho ${ds.rooms[slot].label}!`, 'success');
     }
 
@@ -5895,6 +6267,16 @@
       if (btnS) btnS.disabled = true;
       if (btnE) btnE.disabled = true;
       syncDualRoomToArchive(slot);
+
+      setTimeout(() => {
+        const sections = (room.examConfig && room.examConfig.sections) || state.config.sections;
+        const cnt = finalizeIncompleteStudentsInRoster(room.roster, room.startedAt, sections);
+        if (cnt > 0) {
+          syncDualRoomToArchive(slot);
+          updateDualLiveControlUI();
+          showToast(`[${room.label}] Đã tự động chốt & cập nhật điểm cho ${cnt} bài làm dang dở.`, 'info');
+        }
+      }, 2500);
       return true;
     }
 
@@ -5911,6 +6293,7 @@
         danger: true,
         onConfirm: () => {
           keys.forEach(slot => endSingleDualSlotInternal(slot));
+          clearPersistedDualSession();
           if (ds.clockInterval) { clearInterval(ds.clockInterval); ds.clockInterval = null; }
           document.getElementById('btn-dual-start-timer').disabled = true;
           document.getElementById('btn-dual-end-room').disabled = true;
@@ -5988,6 +6371,7 @@
     function updateDualLiveControlUI() {
       const ds = state.dualSession;
       if (!ds.active) return;
+      persistActiveDualSession();
 
       ensureDualUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
       renderDualUnlockPinPool();
@@ -6073,7 +6457,7 @@
           statusBadge.textContent = `ĐÃ KẾT THÚC CẢ ${keys.length} MÃ ĐỀ`;
         } else if (anyStarted) {
           statusBadge.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold';
-          statusBadge.textContent = `ĐANG THI SONG SONG ${keys.length} MÃ ĐỀ (KHÓA VÀO MUỘN)`;
+          statusBadge.textContent = `ĐANG THI SONG SONG ${keys.length} MÃ ĐỀ (DUYỆT VÀO SAU)`;
         } else {
           statusBadge.className = 'px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold';
           statusBadge.textContent = `PHÒNG CHỜ SONG SONG ${keys.length} MÃ ĐỀ (WAITING)`;
@@ -6115,17 +6499,22 @@
 
       // Compute Unified KPIs
       const getPct = (stu) => {
-        if (stu.status === 'WAITING') return 0;
+        if (stu.status === 'WAITING' || stu.status === 'WAITING_LATE') return 0;
         const totQ = stu.totalQuestions || stu._defaultTotalQ || 0;
         const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
         return totQ > 0 ? Math.min(100, Math.round((ansQ / totQ) * 100)) : 0;
       };
-      const countWaiting = mergedStudents.filter(s => s.status === 'WAITING').length;
+      const countWaiting = mergedStudents.filter(s => s.status === 'WAITING' || s.status === 'WAITING_LATE').length;
+      const countWaitingLate = mergedStudents.filter(s => s.status === 'WAITING_LATE').length;
       const countInExam = mergedStudents.filter(s => s.status === 'IN_EXAM').length;
       const countSub = mergedStudents.filter(s => s.status === 'SUBMITTED').length;
       const countLocked = mergedStudents.filter(s => s.status === 'LOCKED_CHEAT').length;
+      const dualApproveAllBtn = document.getElementById('btn-dual-approve-all-late');
+      const dualApproveAllCountEl = document.getElementById('dual-count-waiting-late');
+      if (dualApproveAllBtn) dualApproveAllBtn.classList.toggle('hidden', countWaitingLate === 0);
+      if (dualApproveAllCountEl) dualApproveAllCountEl.textContent = String(countWaitingLate);
       const totalVio = Math.max(mergedStudents.reduce((sum, s) => sum + (s.violations || 0), 0), mergedCheatReports.length);
-      const activeParticipants = mergedStudents.filter(s => s.status !== 'WAITING');
+      const activeParticipants = mergedStudents.filter(s => s.status !== 'WAITING' && s.status !== 'WAITING_LATE');
       const avgProg = activeParticipants.length
         ? Math.round(activeParticipants.reduce((sum, s) => sum + getPct(s), 0) / activeParticipants.length)
         : 0;
@@ -6154,17 +6543,19 @@
 
       const filtered = mergedStudents.filter(stu => {
         if (codeFilter !== 'ALL' && stu._slot !== codeFilter) return false;
-        if (filter === 'WAITING' && stu.status !== 'WAITING') return false;
+        if (filter === 'WAITING' && stu.status !== 'WAITING' && stu.status !== 'WAITING_LATE') return false;
         if (filter === 'IN_EXAM' && stu.status !== 'IN_EXAM') return false;
         if (filter === 'SUBMITTED' && stu.status !== 'SUBMITTED') return false;
         if (filter === 'CHEAT' && !((stu.violations || 0) > 0 || stu.status === 'LOCKED_CHEAT')) return false;
         if (query && !`${stu.name || ''} ${stu.className || ''} ${stu._examLabel || ''}`.toLowerCase().includes(query)) return false;
         return true;
       }).sort((a, b) => {
+        if (a.status === 'WAITING_LATE' && b.status !== 'WAITING_LATE') return -1;
+        if (b.status === 'WAITING_LATE' && a.status !== 'WAITING_LATE') return 1;
         const orderA = a.joinOrder || 999999;
         const orderB = b.joinOrder || 999999;
         if (sortMode === 'PRIORITY') {
-          const prio = (s) => s.status === 'LOCKED_CHEAT' ? 0 : (s.violations > 0 ? 1 : (s.status === 'IN_EXAM' ? 2 : 3));
+          const prio = (s) => s.status === 'WAITING_LATE' ? 0 : (s.status === 'LOCKED_CHEAT' ? 1 : (s.violations > 0 ? 2 : (s.status === 'IN_EXAM' ? 3 : 4)));
           return prio(a) - prio(b) || (b.violations || 0) - (a.violations || 0) || (orderA - orderB);
         }
         if (sortMode === 'SCORE') {
@@ -6182,6 +6573,7 @@
         } else {
           const stuStatusMeta = {
             WAITING: { text: 'Phòng chờ', cls: 'bg-amber-100 text-amber-800' },
+            WAITING_LATE: { text: 'Chờ duyệt (Vào sau)', cls: 'bg-orange-100 text-orange-800 border border-orange-300 animate-pulse' },
             IN_EXAM: { text: 'Đang làm', cls: 'bg-[#E6EFE8] text-indigo-800' },
             SUBMITTED: { text: 'Đã nộp', cls: 'bg-emerald-100 text-emerald-800' },
             LOCKED_CHEAT: { text: 'Bị khóa', cls: 'bg-[#F3E9DB] text-rose-800' }
@@ -6191,10 +6583,11 @@
             const totQ = stu.totalQuestions || stu._defaultTotalQ || 0;
             const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
             const pct = getPct(stu);
+            const stuThreshold = stu.lockThreshold || ds.maxViolations;
             const barColor = stu.status === 'LOCKED_CHEAT' ? 'bg-[#A94438]' : (stu.status === 'SUBMITTED' ? 'bg-emerald-500' : 'bg-sky-600');
             const posNum = stu.joinOrder || (i + 1);
             return `
-              <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/80' : ''}">
+              <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/80' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}">
                 <td class="px-3 py-2.5 text-center">
                   <span class="inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[11px] font-black text-slate-800">#${posNum}</span>
                 </td>
@@ -6213,22 +6606,27 @@
                 </td>
                 <td class="px-2.5 py-2.5">
                   <div class="flex items-center justify-between text-[10px] font-mono font-bold">
-                    <span>${stu.status === 'WAITING' ? '---' : `${ansQ}/${totQ}`}</span>
+                    <span>${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? '---' : `${ansQ}/${totQ}`}</span>
                     <span class="text-indigo-700">${pct}%</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-0.5">
                     <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
                   </div>
                 </td>
-                <td class="px-2 py-2.5 text-center">
-                  <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${ds.maxViolations}</span>
+                <td class="px-2.5 py-2.5 text-center">
+                  <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${stuThreshold}</span>
+                  ${(stu.unlockCount || 0) > 0 ? `<div class="text-[9px] text-amber-700 font-extrabold mt-0.5">+${stu.unlockCount} mở khóa</div>` : ''}
                 </td>
-                <td class="px-2 py-2.5 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
+                <td class="px-2.5 py-2.5 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
                 <td class="px-2.5 py-2.5 text-right">
                   <div class="inline-flex items-center gap-1">
                     <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}', '${stu._slot}')" class="px-2 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[10px]" title="Xem chi tiết bài làm">
                       <i class="fa-solid fa-magnifying-glass-chart"></i>
                     </button>
+                    ${stu.status === 'WAITING_LATE'
+                      ? `<button type="button" onclick="teacherApproveDualLateStudent('${stu._slot}', '${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]" title="Duyệt vào thi"><i class="fa-solid fa-check mr-0.5"></i>Duyệt</button>`
+                      : ''
+                    }
                     ${stu.status === 'LOCKED_CHEAT'
                       ? `<button type="button" onclick="teacherDirectUnlockDualStudent('${stu._slot}', '${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-[#9B2C2C] hover:bg-[#7F1D1D] text-white font-bold text-[10px]" title="Mở khóa ngay"><i class="fa-solid fa-unlock"></i></button>`
                       : ''
@@ -9405,6 +9803,33 @@
       if (ss.fetchRetryTimer) { clearInterval(ss.fetchRetryTimer); ss.fetchRetryTimer = null; }
       if (ss.reconnectTimer) { clearTimeout(ss.reconnectTimer); ss.reconnectTimer = null; }
       if (ss.heartbeatTimer) { clearInterval(ss.heartbeatTimer); ss.heartbeatTimer = null; }
+      if (ss.lobbyWatchTimer) { clearInterval(ss.lobbyWatchTimer); ss.lobbyWatchTimer = null; }
+    }
+
+    function startStudentLobbyWatcher() {
+      const ss = state.studentSession;
+      if (ss.lobbyWatchTimer) clearInterval(ss.lobbyWatchTimer);
+      ss.lobbyWatchTimer = setInterval(() => {
+        if (!ss.inLobby || state.exam.active || ss.roomStatus === 'ENDED') {
+          clearInterval(ss.lobbyWatchTimer);
+          ss.lobbyWatchTimer = null;
+          return;
+        }
+        const localRoom = readRoomStateFromStorage(ss.id);
+        if (localRoom && localRoom.status === 'STARTED' && ss.roomStatus === 'WAITING') {
+          handleStudentIncomingMessage({
+            type: 'START_EXAM',
+            payload: localRoom.payload,
+            startedAt: localRoom.startedAt
+          });
+          return;
+        }
+        sendToTeacherChannel({
+          type: 'LOBBY_PING',
+          name: state.student.name,
+          className: state.student.className
+        });
+      }, 1500);
     }
 
     function scheduleStudentReconnect(reasonText) {
@@ -9583,6 +10008,9 @@
       // If student reloaded while auto-locked by cheat, immediately show PIN unlock card
       if (!isAutoReconnect && draft && draft.lockedByCheat) {
         state.student = draft.student || state.student;
+        state.exam.violations = Number(draft.violations) || (state.config.maxViolations || 3);
+        state.exam.unlockCount = Number(draft.unlockCount) || 0;
+        state.exam.lockThreshold = Number(draft.lockThreshold) || (state.config.maxViolations || 3);
         showStudentBlockedScreen(
           'Exam Auto-Locked Due to Violations',
           'Your previous exam attempt was locked for exceeding the anti-cheat limit. Ask your teacher for the 6-digit Recovery PIN to unlock and preserve all saved answers.',
@@ -9593,7 +10021,10 @@
           sessionId,
           studentId: ss.studentId,
           name: state.student.name,
-          className: state.student.className
+          className: state.student.className,
+          violations: state.exam.violations,
+          unlockCount: state.exam.unlockCount,
+          lockThreshold: state.exam.lockThreshold
         });
       }
     }
@@ -9692,18 +10123,8 @@
       }
 
       if (msg.type === 'REJECT_LATE') {
-        const draft = readExamDraft(ss.id);
-        if (draft && draft.inProgress && !draft.lockedByCheat) return;
-        if (ss.fetchRetryTimer) { clearInterval(ss.fetchRetryTimer); ss.fetchRetryTimer = null; }
         ss.roomStatus = 'STARTED';
-        ss.inLobby = false;
         if (msg.targetClass) ss.targetClass = msg.targetClass;
-        showStudentBlockedScreen(
-          'Exam Timer Has Started — 6-Digit PIN Required!',
-          (msg.reason || 'The teacher has already started the exam timer.') + ' Enter your Full Name, Class, and ask your teacher for a 6-digit PIN to enter late.',
-          true,
-          true
-        );
         return;
       }
 
@@ -9720,9 +10141,15 @@
 
       if (msg.type === 'START_EXAM') {
         ss.roomStatus = 'STARTED';
+        if (msg.payload && !ss.packageLoaded) {
+          applyTeacherPackageToStudent(msg.payload, 'WAITING', msg.startedAt);
+        }
         if (ss.inLobby && !state.exam.active) {
           ss.inLobby = false;
+          safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${ss.id}`);
+          if (ss.lobbyWatchTimer) { clearInterval(ss.lobbyWatchTimer); ss.lobbyWatchTimer = null; }
           startFreshExam(msg.startedAt || Date.now());
+          sendStudentLiveProgressUpdate({ confirmedStart: true });
         }
         return;
       }
@@ -9736,6 +10163,7 @@
           unlockResultDetailedReviewNow('Teacher has ended the exam early — Detailed answers are now unlocked!');
         } else if (ss.inLobby) {
           ss.inLobby = false;
+          safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${ss.id}`);
           showStudentBlockedScreen('Exam Session Ended', msg.reason || 'The teacher ended this exam session.', false);
         }
         return;
@@ -9743,15 +10171,29 @@
 
       if (msg.type === 'UNLOCK_APPROVED') {
         const draft = readExamDraft(ss.id);
-        showToast('6-digit Recovery PIN approved! Restoring all saved answers...', 'success');
+        const maxV = state.config.maxViolations || 3;
+        const keptViolations = Math.max(
+          Number(draft && draft.violations) || 0,
+          Number(msg.accumulatedViolations) || 0,
+          Number(state.exam.violations) || 0
+        );
+        const nextUnlockCount = Number(msg.unlockCount) || ((Number(draft && draft.unlockCount) || 0) + 1);
+        const nextLockThreshold = Number(msg.lockThreshold) || (keptViolations + maxV);
+
+        showToast(`Exam unlocked! Previous violations (${keptViolations}) are preserved and cumulative.`, 'success');
         if (draft) {
           draft.lockedByCheat = false;
-          draft.violations = 0;
+          draft.violations = keptViolations;
+          draft.unlockCount = nextUnlockCount;
+          draft.lockThreshold = nextLockThreshold;
           draft.inProgress = true;
-          saveExamDraft({ inProgress: true, lockedByCheat: false });
-          resumeExamFromDraft(draft, msg.startedAt, msg.remainingSec, false);
+          resumeExamFromDraft(draft, msg.startedAt, msg.remainingSec, true);
         } else {
           startFreshExam(msg.startedAt || Date.now());
+          state.exam.violations = keptViolations;
+          state.exam.unlockCount = nextUnlockCount;
+          state.exam.lockThreshold = nextLockThreshold;
+          updateViolationBadgeUI();
         }
         return;
       }
@@ -9764,6 +10206,9 @@
       if (msg.type === 'LATE_ENTRY_APPROVED') {
         ss.lateEntryMode = false;
         ss.inLobby = false;
+        safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${ss.id}`);
+        if (ss.lobbyWatchTimer) { clearInterval(ss.lobbyWatchTimer); ss.lobbyWatchTimer = null; }
+        if (state.exam.active) return;
         if (msg.payload) {
           applyTeacherPackageToStudent(msg.payload, 'WAITING', msg.startedAt);
         }
@@ -9772,11 +10217,12 @@
         const pinInp = document.getElementById('blocked-unlock-pin-input');
         if (pinInp) pinInp.value = '';
         document.getElementById('student-blocked-card').classList.add('hidden');
-        showToast('6-digit Late Entry PIN approved! Entering exam now...', 'success');
+        showToast('Approved by teacher! Entering exam now...', 'success');
         const effectiveStartedAt = typeof msg.remainingSec === 'number'
           ? Date.now() - Math.max(0, state.config.durationMinutes * 60 - msg.remainingSec) * 1000
           : (msg.startedAt || Date.now());
         startFreshExam(effectiveStartedAt);
+        sendStudentLiveProgressUpdate({ confirmedStart: true });
         return;
       }
 
@@ -9889,18 +10335,20 @@
       state.student.name = name;
       state.student.className = cls;
 
-      // Live Room Mode -> Join Waiting Lobby (No PIN required)
+      // Live Room Mode -> Join Waiting Lobby (Direct teacher approval if started, no PIN needed)
       if (state.studentSession.id) {
-        if (state.studentSession.roomStatus === 'STARTED') {
-          showStudentBlockedScreen(
-            'Exam Timer Has Started — 6-Digit PIN Required!',
-            'The teacher has already clicked "Start Timer". Ask your teacher for a 6-digit PIN to enter late.',
-            true,
-            true
-          );
+        if (state.studentSession.roomStatus === 'ENDED') {
+          showStudentBlockedScreen('Exam Session Ended', 'This exam session has already ended.', false);
           return;
         }
         state.studentSession.inLobby = true;
+        safeSetStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${state.studentSession.id}`, JSON.stringify({
+          name,
+          className: cls,
+          studentId: state.studentSession.studentId,
+          inLobby: true,
+          savedAt: Date.now()
+        }));
         document.getElementById('student-entry-card').classList.add('hidden');
         document.getElementById('student-blocked-card').classList.add('hidden');
         document.getElementById('student-lobby-card').classList.remove('hidden');
@@ -9912,7 +10360,13 @@
           name,
           className: cls
         });
-        showToast('Joined waiting lobby! Waiting for teacher to start timer.', 'success');
+        startStudentLobbyWatcher();
+        showToast(
+          state.studentSession.roomStatus === 'STARTED'
+            ? 'Joined waiting room! Waiting for teacher approval to enter the exam.'
+            : 'Joined waiting lobby! Waiting for teacher to start timer.',
+          'success'
+        );
         return;
       }
 
@@ -9995,6 +10449,8 @@
       state.exam.flagged = {};
       state.exam.essayPrevValues = {};
       state.exam.violations = 0;
+      state.exam.unlockCount = 0;
+      state.exam.lockThreshold = state.config.maxViolations || 3;
       state.exam.logs = [];
       state.exam.startedTimestamp = startedTimestamp || Date.now();
       state.exam.examEndTimestamp = state.exam.startedTimestamp + durationMs;
@@ -10023,6 +10479,10 @@
       state.exam.lastRenderedSectionIdx = -1;
       state.exam.passageExpandedMobile = false;
       state.exam.violations = preserveViolations ? (Number(draft.violations) || 0) : 0;
+      state.exam.unlockCount = preserveViolations ? (Number(draft.unlockCount) || 0) : 0;
+      state.exam.lockThreshold = preserveViolations
+        ? (Number(draft.lockThreshold) || (state.config.maxViolations || 3))
+        : (state.config.maxViolations || 3);
       state.exam.logs = Array.isArray(draft.logs) ? draft.logs : [];
       state.exam.startedTimestamp = teacherStartedAt || draft.startedTimestamp || Date.now();
       if (typeof overrideRemainingSec === 'number') {
@@ -10039,6 +10499,7 @@
     }
 
     function enterExamWorkspace() {
+      state.exam.enteredWorkspaceAt = Date.now();
       showMainView('exam');
       requestExamFullscreen();
       document.getElementById('exam-header-title').textContent = state.config.title;
@@ -10077,20 +10538,92 @@
       };
     }
 
+    function computeCurrentExamGrading() {
+      let earnedPoints = 0;
+      let maxPoints = 0;
+      let correct = 0;
+      const total = state.exam.flatQuestions.length;
+      const detailedAnswers = [];
+
+      const sectionBreakdown = state.exam.preparedSections.map((sec, secIdx) => {
+        let sEarned = 0;
+        let sMax = 0;
+        let sCorrect = 0;
+        const secItems = [];
+        sec.questions.forEach((q, qIdx) => {
+          const pts = Number(q.points) || 0.5;
+          sMax += pts;
+          maxPoints += pts;
+          const ans = state.exam.answers[q.globalIdx];
+          const ok = q.type === 'mcq' ? ans === q.correctIdx : checkEssayAnswer(ans, q.answerKey);
+          if (ok) {
+            sEarned += pts;
+            earnedPoints += pts;
+            sCorrect += 1;
+            correct += 1;
+          }
+          let essayHint = '';
+          if (q.type !== 'mcq' && !ok && typeof ans === 'string' && ans.trim()) {
+            essayHint = diagnoseEssayMismatch(ans, q.answerKey);
+          }
+          secItems.push({
+            globalIdx: q.globalIdx,
+            orderInSec: qIdx + 1,
+            blankNum: q.blankNum || null,
+            type: q.type,
+            requirement: q.requirement || '',
+            prompt: q.prompt || '',
+            options: q.type === 'mcq' ? (q.options || []) : null,
+            studentAnswer: ans !== undefined ? ans : null,
+            correctIdx: q.type === 'mcq' ? q.correctIdx : null,
+            answerKey: q.type !== 'mcq' ? (q.answerKey || '') : null,
+            isCorrect: ok,
+            points: pts,
+            earned: ok ? pts : 0,
+            essayHint,
+            explanation: q.explanation || ''
+          });
+        });
+        detailedAnswers.push({
+          sectionIdx: secIdx,
+          title: sec.title,
+          correct: sCorrect,
+          total: sec.questions.length,
+          earned: sEarned,
+          max: sMax,
+          items: secItems
+        });
+        return {
+          title: sec.title,
+          correct: sCorrect,
+          total: sec.questions.length,
+          earned: sEarned,
+          max: sMax
+        };
+      });
+
+      const score10 = maxPoints > 0 ? (earnedPoints / maxPoints) * 10 : 0;
+      return { score10, earnedPoints, maxPoints, correct, total, sectionBreakdown, detailedAnswers };
+    }
+
     function sendStudentLiveProgressUpdate(extraFields) {
       if (!state.studentSession.id) return;
       const prog = buildStudentProgressSnapshot();
+      const liveGrade = computeCurrentExamGrading();
       sendToTeacherChannel({
         type: 'STUDENT_UPDATE',
         name: state.student.name,
         className: state.student.className,
         status: 'IN_EXAM',
         violations: state.exam.violations,
+        unlockCount: state.exam.unlockCount || 0,
+        lockThreshold: state.exam.lockThreshold || state.config.maxViolations,
         answeredCount: prog.answeredCount,
         totalQuestions: prog.totalQuestions,
         currentSectionIdx: prog.currentSectionIdx,
         currentSectionTitle: prog.currentSectionTitle,
         sectionProgress: prog.sectionProgress,
+        liveGrade,
         logs: state.exam.logs.slice(0, 40),
         ...(extraFields || {})
       });
@@ -10494,14 +11027,54 @@
       renderExamNav();
     }
 
+    function isTouchOrMobileDevice() {
+      return Boolean(
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+      );
+    }
+
+    function isMobileKeyboardOrEssayActive() {
+      const active = document.activeElement;
+      const isEssayFocused = Boolean(
+        active && (
+          active.classList.contains('exam-essay-input') ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'INPUT'
+        )
+      );
+      const recentlyTouchedEssay = (Date.now() - (state.exam.lastEssayInteractAt || 0)) < 4500;
+      const vv = window.visualViewport;
+      const virtualKbOpen = Boolean(
+        vv && isTouchOrMobileDevice() &&
+        Math.abs(vv.width - window.innerWidth) < 40 &&
+        (window.innerHeight - vv.height) > 120
+      );
+      return isEssayFocused || recentlyTouchedEssay || virtualKbOpen;
+    }
+
+    function isInExamStartupGracePeriod() {
+      return (Date.now() - (state.exam.enteredWorkspaceAt || 0)) < 3500;
+    }
+
     function attachEssayInputGuards() {
       const inputs = document.querySelectorAll('textarea.exam-essay-input');
       inputs.forEach(ta => {
         const gIdx = parseInt(ta.getAttribute('data-essay-idx'), 10);
-        ta.addEventListener('focus', () => { state.exam.lastEssayInteractAt = Date.now(); });
+        const markEssayTouch = () => { state.exam.lastEssayInteractAt = Date.now(); };
+
+        ta.addEventListener('pointerdown', markEssayTouch, { passive: true });
+        ta.addEventListener('touchstart', markEssayTouch, { passive: true });
+        ta.addEventListener('focus', markEssayTouch);
         ta.addEventListener('blur', () => {
-          state.exam.lastEssayInteractAt = Date.now();
+          markEssayTouch();
           if (state.exam.active) saveExamDraft({ inProgress: true, lockedByCheat: false });
+        });
+        ta.addEventListener('contextmenu', (e) => {
+          markEssayTouch();
+          if (isTouchOrMobileDevice()) {
+            e.stopPropagation();
+          }
         });
         ta.addEventListener('paste', (e) => {
           e.preventDefault();
@@ -10513,25 +11086,33 @@
         });
         ta.addEventListener('compositionstart', () => {
           state.exam.isComposing = true;
-          state.exam.lastEssayInteractAt = Date.now();
+          markEssayTouch();
         });
         ta.addEventListener('compositionend', () => {
           state.exam.isComposing = false;
-          state.exam.lastEssayInteractAt = Date.now();
+          markEssayTouch();
           state.exam.essayPrevValues[gIdx] = ta.value;
           state.exam.answers[gIdx] = ta.value;
           saveExamDraft({ inProgress: true, lockedByCheat: false });
           updateEssayMeta(gIdx, ta.value);
           scheduleStudentProgressPing();
         });
-        ta.addEventListener('input', () => {
-          state.exam.lastEssayInteractAt = Date.now();
+        ta.addEventListener('input', (e) => {
+          markEssayTouch();
           if (state.exam.isComposing) return;
           const prev = state.exam.essayPrevValues[gIdx] || '';
           const cur = ta.value;
-          if (cur.length - prev.length > 5) {
+          const delta = cur.length - prev.length;
+          const inputType = (e && e.inputType) || '';
+          const inserted = delta > 0 ? cur.slice(prev.length) : '';
+          const insertedSpaces = (inserted.match(/\s+/g) || []).length;
+
+          const isExplicitPaste = inputType === 'insertFromPaste' || inputType === 'insertFromDrop';
+          const isSuspiciousBulk = delta > 25 && insertedSpaces >= 3 && inputType !== 'insertReplacementText';
+
+          if (isExplicitPaste || isSuspiciousBulk) {
             ta.value = prev;
-            recordViolation('Blocked bulk text insertion (possible paste/auto-fill) in essay answer.');
+            recordViolation('Blocked bulk text insertion (paste/auto-fill) in essay answer.');
             return;
           }
           state.exam.essayPrevValues[gIdx] = cur;
@@ -10541,15 +11122,6 @@
           scheduleStudentProgressPing();
         });
       });
-    }
-
-    function isMobileKeyboardOrEssayActive() {
-      const active = document.activeElement;
-      const isEssayFocused = Boolean(
-        active && (active.classList.contains('exam-essay-input') || active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')
-      );
-      const recentlyTouchedEssay = (Date.now() - (state.exam.lastEssayInteractAt || 0)) < 1800;
-      return isEssayFocused || recentlyTouchedEssay;
     }
 
     /* =====================================================================
@@ -10564,11 +11136,15 @@
     }
 
     function updateViolationBadgeUI() {
-      const maxV = state.config.maxViolations || 3;
+      const threshold = state.exam.lockThreshold || (state.config.maxViolations || 3);
       const v = state.exam.violations || 0;
       const txt = document.getElementById('exam-violation-text');
       const pill = document.getElementById('exam-violation-pill');
-      if (txt) txt.textContent = `${v}/${maxV}`;
+      if (txt) {
+        txt.textContent = (state.exam.unlockCount || 0) > 0
+          ? `${v}/${threshold} (+${state.exam.unlockCount})`
+          : `${v}/${threshold}`;
+      }
       if (pill) {
         pill.className = v > 0
           ? 'px-2.5 py-1.5 rounded-xl bg-[#FAF6EE] border border-rose-300 text-rose-700 text-xs font-extrabold flex items-center gap-1.5'
@@ -10579,16 +11155,16 @@
     function recordViolation(reason) {
       if (!state.exam.active) return;
       const now = Date.now();
-      if (now - (state.exam.lastViolationAt || 0) < 1200) return;
+      if (now - (state.exam.lastViolationAt || 0) < 1500) return;
       state.exam.lastViolationAt = now;
       state.exam.violations += 1;
-      const maxV = state.config.maxViolations || 3;
-      addProctorLog(`VIOLATION ${state.exam.violations}/${maxV}: ${reason}`, 'error');
+      const threshold = state.exam.lockThreshold || (state.config.maxViolations || 3);
+      addProctorLog(`VIOLATION ${state.exam.violations}/${threshold}: ${reason}`, 'error');
       updateViolationBadgeUI();
       saveExamDraft({ inProgress: true, lockedByCheat: false });
 
       if (state.studentSession.id) {
-        const isLockedNow = state.exam.violations >= maxV;
+        const isLockedNow = state.exam.violations >= threshold;
         sendStudentLiveProgressUpdate({
           status: isLockedNow ? 'LOCKED_CHEAT' : 'IN_EXAM',
           newViolationEvent: {
@@ -10596,17 +11172,18 @@
             time: getTimeString(),
             reason,
             count: state.exam.violations,
-            maxViolations: maxV,
+            maxViolations: threshold,
+            unlockCount: state.exam.unlockCount || 0,
             locked: isLockedNow
           }
         });
       }
 
-      if (state.exam.violations >= maxV) {
+      if (state.exam.violations >= threshold) {
         document.getElementById('violation-modal').classList.add('hidden');
-        finishAndGradeExam(`Auto-locked: Reached maximum anti-cheat violations (${maxV}/${maxV}).`, true);
+        finishAndGradeExam(`Auto-locked: Reached anti-cheat violation threshold (${state.exam.violations}/${threshold}).`, true);
       } else {
-        document.getElementById('violation-modal-counter').textContent = `Violation ${state.exam.violations} / ${maxV}`;
+        document.getElementById('violation-modal-counter').textContent = `Violation ${state.exam.violations} / ${threshold}`;
         document.getElementById('violation-modal-reason').textContent = reason;
         document.getElementById('violation-modal').classList.remove('hidden');
       }
@@ -10619,61 +11196,86 @@
 
     function attachGlobalAntiCheatListeners() {
       document.addEventListener('visibilitychange', () => {
-        if (state.exam.active && document.hidden) {
-          recordViolation('Switched browser tab or minimized the examination window.');
-        }
+        if (isPageUnloading || !state.exam.active || !document.hidden || isInExamStartupGracePeriod()) return;
+        setTimeout(() => {
+          if (!isPageUnloading && state.exam.active && document.hidden) {
+            recordViolation('Switched browser tab or minimized the examination window.');
+          }
+        }, 600);
       });
 
       window.addEventListener('blur', () => {
-        if (!state.exam.active) return;
+        if (isPageUnloading || !state.exam.active || isInExamStartupGracePeriod()) return;
         setTimeout(() => {
-          if (!state.exam.active) return;
+          if (isPageUnloading || !state.exam.active) return;
           if (document.hasFocus()) return;
           if (isMobileKeyboardOrEssayActive() && !document.hidden) return;
           recordViolation('Window lost focus (possible chat bubble, Messenger/Zalo mini-chat, or external app).');
-        }, 250);
+        }, 1200);
       });
 
       document.addEventListener('fullscreenchange', () => {
-        if (state.exam.active && !document.fullscreenElement) {
-          if (isMobileKeyboardOrEssayActive() && window.innerWidth <= 900) return;
-          recordViolation('Exited fullscreen mode during active examination.');
+        if (isPageUnloading || !state.exam.active || document.fullscreenElement || isInExamStartupGracePeriod()) return;
+        if (isMobileKeyboardOrEssayActive() || isTouchOrMobileDevice()) {
+          return;
         }
+        recordViolation('Exited fullscreen mode during active examination.');
       });
 
       window.addEventListener('resize', () => {
-        if (!state.exam.active) return;
-        const dw = Math.abs(window.innerWidth - state.exam.lastWindowWidth);
-        const dh = Math.abs(window.innerHeight - state.exam.lastWindowHeight);
-        if (isMobileKeyboardOrEssayActive() && dw < 50) {
+        if (!state.exam.active || isInExamStartupGracePeriod()) {
+          state.exam.lastWindowWidth = window.innerWidth;
           state.exam.lastWindowHeight = window.innerHeight;
           return;
         }
-        if (dw > 150 || dh > 180) {
-          state.exam.lastWindowWidth = window.innerWidth;
-          state.exam.lastWindowHeight = window.innerHeight;
-          recordViolation('Significant window resize detected (possible split-screen or floating chat bubble overlay).');
+        const prevW = state.exam.lastWindowWidth || window.innerWidth;
+        const prevH = state.exam.lastWindowHeight || window.innerHeight;
+        const curW = window.innerWidth;
+        const curH = window.innerHeight;
+        const dw = Math.abs(curW - prevW);
+
+        if (isMobileKeyboardOrEssayActive() || dw < 100) {
+          state.exam.lastWindowHeight = curH;
+          return;
+        }
+        const isOrientationSwap = Math.abs(curW - prevH) < 120 && Math.abs(curH - prevW) < 120;
+        if (isOrientationSwap) {
+          state.exam.lastWindowWidth = curW;
+          state.exam.lastWindowHeight = curH;
+          return;
+        }
+        const widthRatio = window.screen && window.screen.availWidth ? (curW / window.screen.availWidth) : 1;
+        state.exam.lastWindowWidth = curW;
+        state.exam.lastWindowHeight = curH;
+        if (curW < prevW - 180 && widthRatio < 0.78) {
+          recordViolation('Split-screen or resized floating window detected.');
         }
       });
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
-          if (!state.exam.active) return;
-          const dw = Math.abs(window.visualViewport.width - state.exam.lastViewportWidth);
-          if (isMobileKeyboardOrEssayActive() && dw < 40) {
+          if (!state.exam.active || isInExamStartupGracePeriod()) return;
+          const curVW = window.visualViewport.width;
+          const prevVW = state.exam.lastViewportWidth || curVW;
+          const dw = Math.abs(curVW - prevVW);
+          if (isMobileKeyboardOrEssayActive() || dw < 140) {
             state.exam.lastViewportHeight = window.visualViewport.height;
             return;
           }
-          if (dw > 140) {
-            state.exam.lastViewportWidth = window.visualViewport.width;
+          state.exam.lastViewportWidth = curVW;
+          if (curVW < prevVW - 180) {
             recordViolation('Viewport split-screen or floating mini-chat overlay detected.');
           }
         });
       }
 
       document.addEventListener('contextmenu', (e) => {
-        if (state.exam.active) {
-          e.preventDefault();
+        if (!state.exam.active) return;
+        if (e.target && e.target.closest && e.target.closest('textarea.exam-essay-input') && isTouchOrMobileDevice()) {
+          return;
+        }
+        e.preventDefault();
+        if (!isTouchOrMobileDevice()) {
           recordViolation('Right-click context menu is disabled during examination.');
         }
       });
@@ -10805,75 +11407,15 @@
         }
       } catch (e) {}
 
-      let earnedPoints = 0;
-      let maxPoints = 0;
-      let correct = 0;
-      const total = state.exam.flatQuestions.length;
-
-      const detailedAnswers = [];
-
-      const sectionBreakdown = state.exam.preparedSections.map((sec, secIdx) => {
-        let sEarned = 0;
-        let sMax = 0;
-        let sCorrect = 0;
-        const secItems = [];
-        sec.questions.forEach((q, qIdx) => {
-          const pts = Number(q.points) || 0.5;
-          sMax += pts;
-          maxPoints += pts;
-          const ans = state.exam.answers[q.globalIdx];
-          const ok = q.type === 'mcq' ? ans === q.correctIdx : checkEssayAnswer(ans, q.answerKey);
-          if (ok) {
-            sEarned += pts;
-            earnedPoints += pts;
-            sCorrect += 1;
-            correct += 1;
-          }
-          let essayHint = '';
-          if (q.type !== 'mcq' && !ok && typeof ans === 'string' && ans.trim()) {
-            essayHint = diagnoseEssayMismatch(ans, q.answerKey);
-          }
-          secItems.push({
-            globalIdx: q.globalIdx,
-            orderInSec: qIdx + 1,
-            blankNum: q.blankNum || null,
-            type: q.type,
-            requirement: q.requirement || '',
-            prompt: q.prompt || '',
-            options: q.type === 'mcq' ? (q.options || []) : null,
-            studentAnswer: ans !== undefined ? ans : null,
-            correctIdx: q.type === 'mcq' ? q.correctIdx : null,
-            answerKey: q.type !== 'mcq' ? (q.answerKey || '') : null,
-            isCorrect: ok,
-            points: pts,
-            earned: ok ? pts : 0,
-            essayHint,
-            explanation: q.explanation || ''
-          });
-        });
-        detailedAnswers.push({
-          sectionIdx: secIdx,
-          title: sec.title,
-          correct: sCorrect,
-          total: sec.questions.length,
-          earned: sEarned,
-          max: sMax,
-          items: secItems
-        });
-        return {
-          title: sec.title,
-          correct: sCorrect,
-          total: sec.questions.length,
-          earned: sEarned,
-          max: sMax
-        };
-      });
-
-      const score10 = maxPoints > 0 ? (earnedPoints / maxPoints) * 10 : 0;
+      const graded = computeCurrentExamGrading();
+      const { score10, earnedPoints, maxPoints, correct, total, sectionBreakdown, detailedAnswers } = graded;
       const timeSpentSec = Math.max(1, Math.floor((Date.now() - state.exam.startedTimestamp) / 1000));
       const submittedAt = new Date().toLocaleString('vi-VN');
       const logsSnapshot = state.exam.logs.slice(0, 60);
 
+      if (state.studentSession.id) {
+        safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${state.studentSession.id}`);
+      }
       if (isCheatedLock) {
         saveExamDraft({ inProgress: false, lockedByCheat: true });
       } else {
@@ -10890,11 +11432,14 @@
           className: state.student.className,
           status: isCheatedLock ? 'LOCKED_CHEAT' : 'SUBMITTED',
           violations: state.exam.violations,
+          unlockCount: state.exam.unlockCount || 0,
+          lockThreshold: state.exam.lockThreshold || state.config.maxViolations,
           answeredCount: prog.answeredCount,
           totalQuestions: prog.totalQuestions,
           currentSectionIdx: prog.currentSectionIdx,
           currentSectionTitle: prog.currentSectionTitle,
           sectionProgress: prog.sectionProgress,
+          liveGrade: graded,
           score10,
           earnedPoints,
           maxPoints,
@@ -10915,6 +11460,7 @@
         );
         if (!isLiveConnected) queuePendingSubmission(state.studentSession.id, syncPayload);
         sendToTeacherChannel(syncPayload);
+        setTimeout(() => sendToTeacherChannel(syncPayload), 700);
       } else {
         savePracticeResultToArchive({
           studentId: 'PRAC_' + generateId(6),
@@ -11116,16 +11662,500 @@
     }
 
     /* =====================================================================
+       L2. PERSIST & RESTORE LIVE EXAM SESSION ON F5 / REFRESH
+       ===================================================================== */
+    function persistActiveTeacherSession() {
+      const ts = state.teacherSession;
+      if (!ts || !ts.id || ts.status === 'IDLE' || ts.status === 'ENDED') {
+        safeRemoveStorage(STORAGE_ACTIVE_TEACHER_SESSION_KEY);
+        return;
+      }
+      const snapshot = {
+        id: ts.id,
+        targetClass: ts.targetClass,
+        status: ts.status,
+        createdAt: ts.createdAt,
+        startedAt: ts.startedAt,
+        unlockPin: ts.unlockPin,
+        unlockPins: ts.unlockPins || [],
+        usedUnlockPins: ts.usedUnlockPins || [],
+        cheatReports: ts.cheatReports || [],
+        roster: ts.roster || {},
+        configSnapshot: deepClone(state.config),
+        savedAt: Date.now()
+      };
+      safeSetStorage(STORAGE_ACTIVE_TEACHER_SESSION_KEY, JSON.stringify(snapshot));
+    }
+
+    function clearPersistedTeacherSession() {
+      safeRemoveStorage(STORAGE_ACTIVE_TEACHER_SESSION_KEY);
+    }
+
+    function persistActiveDualSession() {
+      const ds = state.dualSession;
+      if (!ds || !ds.active) {
+        safeRemoveStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY);
+        return;
+      }
+      const keys = getParallelSlotKeys();
+      const allEnded = keys.length > 0 && keys.every(k => ds.rooms[k] && ds.rooms[k].status === 'ENDED');
+      if (allEnded) {
+        safeRemoveStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY);
+        return;
+      }
+      const serializedRooms = {};
+      keys.forEach(slot => {
+        const r = ds.rooms[slot];
+        if (!r) return;
+        serializedRooms[slot] = {
+          slot: r.slot,
+          colorIdx: r.colorIdx,
+          label: r.label,
+          examId: r.examId,
+          examConfig: r.examConfig,
+          id: r.id,
+          targetClass: r.targetClass,
+          status: r.status,
+          createdAt: r.createdAt,
+          startedAt: r.startedAt,
+          cheatReports: r.cheatReports || [],
+          roster: r.roster || {}
+        };
+      });
+      const snapshot = {
+        active: true,
+        groupId: ds.groupId,
+        targetClass: ds.targetClass,
+        durationMinutes: ds.durationMinutes,
+        maxViolations: ds.maxViolations,
+        lockReviewUntilEnd: ds.lockReviewUntilEnd,
+        strictEssayCase: ds.strictEssayCase,
+        strictEssayPeriod: ds.strictEssayPeriod,
+        unlockPins: ds.unlockPins || [],
+        usedUnlockPins: ds.usedUnlockPins || [],
+        globalJoinSeq: ds.globalJoinSeq || 0,
+        slotOrder: keys,
+        nextSlotNum: ds.nextSlotNum || (keys.length + 1),
+        rooms: serializedRooms,
+        savedAt: Date.now()
+      };
+      safeSetStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY, JSON.stringify(snapshot));
+    }
+
+    function clearPersistedDualSession() {
+      safeRemoveStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY);
+    }
+
+    function attachSingleTeacherChannels(sessionId) {
+      const ts = state.teacherSession;
+      if (ts.bc) { try { ts.bc.close(); } catch (e) {} }
+      if (ts.peer) { try { ts.peer.destroy(); } catch (e) {} }
+
+      try {
+        ts.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${sessionId}`);
+        ts.bc.onmessage = (ev) => handleTeacherIncomingMessage(ev.data, null);
+      } catch (e) {}
+
+      const peerStatusEl = document.getElementById('teacher-peer-status');
+      const connectPeer = (retryCount) => {
+        if (typeof Peer === 'undefined') return;
+        try {
+          const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
+          ts.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
+          ts.peer.on('open', () => {
+            if (peerStatusEl) {
+              peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã khôi phục (tối đa 100 HS)';
+            }
+          });
+          ts.peer.on('connection', (conn) => {
+            conn.on('data', (data) => {
+              if (data && data.studentId) ts.conns[data.studentId] = conn;
+              handleTeacherIncomingMessage(data, conn);
+            });
+          });
+          ts.peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id' && retryCount < 6) {
+              setTimeout(() => connectPeer(retryCount + 1), 1500);
+              return;
+            }
+            if (peerStatusEl) {
+              peerStatusEl.innerHTML = '<i class="fa-solid fa-wifi text-amber-600"></i> Đang chạy chế độ nội bộ (BroadcastChannel)';
+            }
+          });
+        } catch (e) {}
+      };
+      connectPeer(0);
+    }
+
+    function resumeSingleTeacherClock() {
+      const ts = state.teacherSession;
+      if (ts.clockInterval) { clearInterval(ts.clockInterval); ts.clockInterval = null; }
+      const tick = () => {
+        const remain = Math.max(0, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000));
+        const el = document.getElementById('teacher-live-clock');
+        if (el) el.textContent = formatDuration(remain);
+        if (remain <= 0) {
+          clearInterval(ts.clockInterval);
+          ts.clockInterval = null;
+          ts.status = 'ENDED';
+          clearPersistedTeacherSession();
+          writeRoomStateToStorage(ts.id, {
+            status: 'ENDED',
+            startedAt: ts.startedAt,
+            targetClass: ts.targetClass
+          });
+          broadcastToAllStudents({ type: 'END_EXAM', reason: 'Official exam time expired.' });
+          const btnStart = document.getElementById('btn-start-timer');
+          const btnEnd = document.getElementById('btn-end-room');
+          if (btnStart) btnStart.disabled = true;
+          if (btnEnd) btnEnd.disabled = true;
+          updateTeacherLiveControlUI();
+          syncTeacherSessionToArchive();
+          setTimeout(() => {
+            const cnt = finalizeIncompleteStudentsInRoster(ts.roster, ts.startedAt, state.config.sections);
+            if (cnt > 0) {
+              updateTeacherLiveControlUI();
+              syncTeacherSessionToArchive();
+              showToast(`Hết giờ thi! Đã tự động chốt điểm cho ${cnt} bài làm dang dở.`, 'info');
+            }
+          }, 2500);
+        }
+      };
+      tick();
+      if (ts.status === 'STARTED') {
+        ts.clockInterval = setInterval(tick, 1000);
+      }
+    }
+
+    function restoreActiveTeacherSessionIfAny() {
+      const raw = safeGetStorage(STORAGE_ACTIVE_TEACHER_SESSION_KEY);
+      if (!raw) return false;
+      try {
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.id || (saved.status !== 'WAITING' && saved.status !== 'STARTED')) {
+          clearPersistedTeacherSession();
+          return false;
+        }
+        if (saved.configSnapshot && Array.isArray(saved.configSnapshot.sections)) {
+          state.config = saved.configSnapshot;
+          state.currentExamId = state.config.id || state.currentExamId;
+        }
+        if (saved.status === 'STARTED' && saved.startedAt) {
+          const endMs = saved.startedAt + (state.config.durationMinutes || 45) * 60 * 1000;
+          if (Date.now() >= endMs) {
+            finalizeIncompleteStudentsInRoster(saved.roster, saved.startedAt, state.config.sections);
+            state.teacherSession.id = saved.id;
+            state.teacherSession.targetClass = saved.targetClass;
+            state.teacherSession.status = 'ENDED';
+            state.teacherSession.createdAt = saved.createdAt;
+            state.teacherSession.startedAt = saved.startedAt;
+            state.teacherSession.roster = saved.roster || {};
+            writeRoomStateToStorage(saved.id, {
+              status: 'ENDED',
+              startedAt: saved.startedAt,
+              targetClass: saved.targetClass
+            });
+            syncTeacherSessionToArchive();
+            clearPersistedTeacherSession();
+            return false;
+          }
+        }
+
+        const ts = state.teacherSession;
+        ts.id = saved.id;
+        ts.targetClass = saved.targetClass || state.config.targetClass;
+        ts.status = saved.status;
+        ts.createdAt = saved.createdAt;
+        ts.startedAt = saved.startedAt;
+        ts.unlockPin = saved.unlockPin;
+        ts.unlockPins = saved.unlockPins || [];
+        ts.usedUnlockPins = saved.usedUnlockPins || [];
+        ts.cheatReports = saved.cheatReports || [];
+        ts.roster = saved.roster || {};
+        ts.conns = {};
+
+        writeRoomStateToStorage(ts.id, {
+          status: ts.status,
+          startedAt: ts.startedAt,
+          targetClass: ts.targetClass,
+          payload: buildTeacherExamPayload()
+        });
+
+        syncSetupUI();
+        switchSetupTab('teacher');
+        switchTeacherSubTab('live');
+        setTeacherRoomMode('single');
+
+        const baseUrl = computePublicBaseUrl();
+        const shortLink = `${baseUrl}?r=${ts.id}`;
+        const linkInp = document.getElementById('teacher-short-link');
+        if (linkInp) linkInp.value = shortLink;
+        document.getElementById('teacher-live-panel').classList.remove('hidden');
+        document.getElementById('btn-start-timer').disabled = (ts.status !== 'WAITING');
+        document.getElementById('btn-end-room').disabled = (ts.status === 'ENDED');
+
+        renderTeacherQrCodes(shortLink);
+        attachSingleTeacherChannels(ts.id);
+        if (ts.status === 'STARTED' && ts.startedAt) {
+          resumeSingleTeacherClock();
+        } else {
+          const clockEl = document.getElementById('teacher-live-clock');
+          if (clockEl) clockEl.textContent = formatDuration((state.config.durationMinutes || 45) * 60);
+        }
+        updateTeacherLiveControlUI();
+        showToast(`Đã tự động khôi phục ca thi ${ts.id} (Lớp ${ts.targetClass}) sau khi tải lại trang!`, 'success');
+        return true;
+      } catch (e) {
+        clearPersistedTeacherSession();
+        return false;
+      }
+    }
+
+    function restoreActiveDualSessionIfAny() {
+      const raw = safeGetStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY);
+      if (!raw) return false;
+      try {
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.active || !saved.rooms || !Array.isArray(saved.slotOrder) || !saved.slotOrder.length) {
+          clearPersistedDualSession();
+          return false;
+        }
+
+        const ds = state.dualSession;
+        teardownDualRooms();
+        ds.active = true;
+        ds.groupId = saved.groupId;
+        ds.targetClass = saved.targetClass;
+        ds.durationMinutes = saved.durationMinutes || 45;
+        ds.maxViolations = saved.maxViolations || 3;
+        ds.lockReviewUntilEnd = saved.lockReviewUntilEnd !== false;
+        ds.strictEssayCase = saved.strictEssayCase !== false;
+        ds.strictEssayPeriod = saved.strictEssayPeriod !== false;
+        ds.unlockPins = saved.unlockPins || [];
+        ds.usedUnlockPins = saved.usedUnlockPins || [];
+        ds.globalJoinSeq = saved.globalJoinSeq || 0;
+        ds.slotOrder = saved.slotOrder.slice();
+        ds.nextSlotNum = saved.nextSlotNum || (ds.slotOrder.length + 1);
+        ds.rooms = {};
+
+        ds.slotOrder.forEach((slot, idx) => {
+          const sr = saved.rooms[slot];
+          if (!sr) return;
+          const roomObj = {
+            ...sr,
+            colorIdx: typeof sr.colorIdx === 'number' ? sr.colorIdx : idx,
+            conns: {},
+            bc: null,
+            peer: null
+          };
+          // If this slot's time already expired while page was closed/refreshed, finalize it
+          if (roomObj.status === 'STARTED' && roomObj.startedAt) {
+            const endMs = roomObj.startedAt + ds.durationMinutes * 60 * 1000;
+            if (Date.now() >= endMs) {
+              const sections = (roomObj.examConfig && roomObj.examConfig.sections) || state.config.sections;
+              finalizeIncompleteStudentsInRoster(roomObj.roster, roomObj.startedAt, sections);
+              roomObj.status = 'ENDED';
+              writeRoomStateToStorage(roomObj.id, {
+                status: 'ENDED',
+                startedAt: roomObj.startedAt,
+                targetClass: ds.targetClass
+              });
+            }
+          }
+          ds.rooms[slot] = roomObj;
+        });
+
+        const allEndedAfterCheck = ds.slotOrder.every(k => !ds.rooms[k] || ds.rooms[k].status === 'ENDED');
+        if (allEndedAfterCheck) {
+          ds.slotOrder.forEach(slot => syncDualRoomToArchive(slot));
+          ds.active = false;
+          clearPersistedDualSession();
+          return false;
+        }
+
+        const baseUrl = computePublicBaseUrl();
+        switchSetupTab('teacher');
+        switchTeacherSubTab('live');
+        setTeacherRoomMode('dual');
+
+        renderParallelRoomsStrip();
+        renderDualQrZoomModalGrid();
+
+        ds.slotOrder.forEach(slot => {
+          const room = ds.rooms[slot];
+          if (!room || !room.id) return;
+
+          writeRoomStateToStorage(room.id, {
+            status: room.status,
+            startedAt: room.startedAt,
+            targetClass: ds.targetClass,
+            payload: buildDualExamPayload(slot)
+          });
+
+          try {
+            room.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${room.id}`);
+            room.bc.onmessage = (ev) => handleDualIncomingMessage(slot, ev.data, null);
+          } catch (e) {}
+
+          const connectDualPeer = (retryCount) => {
+            if (typeof Peer === 'undefined') return;
+            try {
+              const hostPeerId = `edushield-lvg2-${room.id.toLowerCase()}`;
+              room.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
+              room.peer.on('open', () => {
+                const el = document.getElementById(`dual-${slot}-peer-status`);
+                if (el) el.innerHTML = '<i class="fa-solid fa-signal text-emerald-300"></i> PeerJS đã khôi phục';
+              });
+              room.peer.on('connection', (conn) => {
+                conn.on('data', (data) => {
+                  if (data && data.studentId) room.conns[data.studentId] = conn;
+                  handleDualIncomingMessage(slot, data, conn);
+                });
+              });
+              room.peer.on('error', (err) => {
+                if (err && err.type === 'unavailable-id' && retryCount < 6) {
+                  setTimeout(() => connectDualPeer(retryCount + 1), 1500);
+                  return;
+                }
+                const el = document.getElementById(`dual-${slot}-peer-status`);
+                if (el) el.innerHTML = '<i class="fa-solid fa-wifi text-amber-300"></i> Chế độ nội bộ';
+              });
+            } catch (e) {}
+          };
+          connectDualPeer(0);
+
+          const shortLink = `${baseUrl}?r=${room.id}`;
+          const linkInp = document.getElementById(`dual-${slot}-short-link`);
+          if (linkInp) linkInp.value = shortLink;
+          renderDualQrCode(slot, shortLink);
+
+          const btnS = document.getElementById(`btn-dual-start-${slot}`);
+          const btnE = document.getElementById(`btn-dual-end-${slot}`);
+          if (btnS) btnS.disabled = (room.status !== 'WAITING');
+          if (btnE) btnE.disabled = (room.status === 'ENDED');
+        });
+
+        const anyWaiting = ds.slotOrder.some(k => ds.rooms[k] && ds.rooms[k].status === 'WAITING');
+        const anyStarted = ds.slotOrder.some(k => ds.rooms[k] && ds.rooms[k].status === 'STARTED');
+        const allEnded = ds.slotOrder.every(k => ds.rooms[k] && ds.rooms[k].status === 'ENDED');
+
+        document.getElementById('teacher-dual-live-panel').classList.remove('hidden');
+        document.getElementById('btn-dual-start-timer').disabled = !anyWaiting;
+        document.getElementById('btn-dual-end-room').disabled = allEnded;
+        document.getElementById('btn-dual-zoom-qr').disabled = false;
+
+        if (anyStarted) {
+          startDualClockInterval();
+        } else {
+          const clockEl = document.getElementById('dual-live-clock');
+          if (clockEl) clockEl.textContent = formatDuration((ds.durationMinutes || 45) * 60);
+        }
+        updateDualLiveControlUI();
+        showToast(`Đã tự động khôi phục ca thi song song ${ds.slotOrder.length} mã đề (Lớp ${ds.targetClass}) sau khi tải lại trang!`, 'success');
+        return true;
+      } catch (e) {
+        clearPersistedDualSession();
+        return false;
+      }
+    }
+
+    function restoreActiveStudentDraftIfAny(roomCode) {
+      if (state.exam.active) return true;
+      const draft = readExamDraft(roomCode || null);
+      if (!draft || !draft.inProgress || draft.lockedByCheat) return false;
+      if (!Array.isArray(draft.preparedSections) || !draft.preparedSections.length) return false;
+
+      if (draft.configSnapshot) {
+        Object.assign(state.config, draft.configSnapshot);
+      }
+      if (draft.student) {
+        state.student.name = draft.student.name || '';
+        state.student.className = draft.student.className || '';
+      }
+      if (draft.studentId) {
+        state.studentSession.studentId = draft.studentId;
+      }
+
+      const remainingSec = draft.examEndTimestamp
+        ? Math.floor((draft.examEndTimestamp - Date.now()) / 1000)
+        : 0;
+
+      if (remainingSec <= 0) {
+        // Time expired during refresh: restore answers and auto-submit so student work is never lost
+        state.exam.preparedSections = draft.preparedSections;
+        state.exam.flatQuestions = rebuildFlatQuestionsFromSections(draft.preparedSections);
+        state.exam.answers = draft.answers || {};
+        state.exam.flagged = draft.flagged || {};
+        state.exam.violations = Number(draft.violations) || 0;
+        state.exam.unlockCount = Number(draft.unlockCount) || 0;
+        state.exam.lockThreshold = Number(draft.lockThreshold) || (state.config.maxViolations || 3);
+        state.exam.logs = Array.isArray(draft.logs) ? draft.logs : [];
+        state.exam.startedTimestamp = draft.startedTimestamp || Date.now();
+        state.exam.examEndTimestamp = draft.examEndTimestamp || Date.now();
+        finishAndGradeExam('Official exam time expired (auto-submitted after reload).', false);
+        return true;
+      }
+
+      resumeExamFromDraft(draft, draft.startedTimestamp, remainingSec, true);
+      showToast('Đã tự động khôi phục bài thi đang tính giờ sau khi tải lại trang!', 'info');
+      return true;
+    }
+
+    function restoreStudentLobbyIfAny(roomCode) {
+      if (!roomCode || state.exam.active) return false;
+      const draft = readExamDraft(roomCode);
+      if (draft && draft.lockedByCheat) return false;
+      const raw = safeGetStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${roomCode}`);
+      if (!raw) return false;
+      try {
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.inLobby || !saved.name) return false;
+        state.student.name = saved.name;
+        state.student.className = saved.className || '';
+        state.studentSession.inLobby = true;
+
+        const nameInp = document.getElementById('stu-name');
+        const clsInp = document.getElementById('stu-class');
+        if (nameInp) nameInp.value = state.student.name;
+        if (clsInp) clsInp.value = state.student.className;
+
+        document.getElementById('student-entry-card').classList.add('hidden');
+        document.getElementById('student-blocked-card').classList.add('hidden');
+        document.getElementById('student-lobby-card').classList.remove('hidden');
+        document.getElementById('lobby-stu-name').textContent = state.student.name;
+        document.getElementById('lobby-stu-class').textContent = state.student.className;
+
+        sendToTeacherChannel({
+          type: 'JOIN_LOBBY',
+          name: state.student.name,
+          className: state.student.className
+        });
+        startStudentLobbyWatcher();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /* =====================================================================
        M. APPLICATION BOOTSTRAP
        ===================================================================== */
     window.addEventListener('beforeunload', () => {
+      isPageUnloading = true;
       if (state.exam && state.exam.active) {
         saveExamDraft({ inProgress: true, lockedByCheat: false });
+      }
+      if (state.teacherSession && state.teacherSession.id && state.teacherSession.status !== 'ENDED') {
+        persistActiveTeacherSession();
+      }
+      if (state.dualSession && state.dualSession.active) {
+        persistActiveDualSession();
       }
     });
 
     window.onload = function () {
       try {
+        isPageUnloading = false;
         loadTeacherConfig();
         attachGlobalAntiCheatListeners();
         syncSetupUI();
@@ -11135,8 +12165,19 @@
         const roomCode = getRoomCodeFromUrl();
         if (roomCode) {
           initStudentRoomConnection(roomCode);
+          const resumedExam = restoreActiveStudentDraftIfAny(roomCode);
+          if (!resumedExam) {
+            restoreStudentLobbyIfAny(roomCode);
+          }
         } else {
-          switchSetupTab('student');
+          const resumedPractice = restoreActiveStudentDraftIfAny(null);
+          if (!resumedPractice) {
+            const resumedDual = restoreActiveDualSessionIfAny();
+            const resumedSingle = !resumedDual && restoreActiveTeacherSessionIfAny();
+            if (!resumedDual && !resumedSingle) {
+              switchSetupTab('student');
+            }
+          }
         }
       } catch (err) {
         console.error('EduShield init error:', err);
