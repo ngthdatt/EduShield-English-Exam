@@ -42,7 +42,7 @@
     };
   </script>
 
-  <!-- PeerJS for cross-device live exam rooms (up to 100 students) -->
+  <!-- PeerJS for cross-device live exam rooms (up to 200 students) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- QRCode.js for large scannable exam room QR codes -->
@@ -247,6 +247,15 @@
       .no-print { display: none !important; }
       .print-break-avoid { break-inside: avoid; }
       body { background: #ffffff !important; }
+    }
+    @keyframes cheatFlash {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); background-color: #ffe4e6; }
+      60% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .cheat-card-fresh {
+      animation: cheatFlash 1.4s ease-out 2;
+      border-color: #e11d48 !important;
     }
   </style>
 </head>
@@ -824,7 +833,7 @@
                 Tự luận: Bắt buộc dấu chấm (.) cuối câu
               </label>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-bold">
-                <i class="fa-solid fa-users"></i> Tối đa 100 học sinh / ca thi (chế độ trộn cài đặt riêng theo từng Section)
+                <i class="fa-solid fa-users"></i> Tối đa 200 học sinh / ca thi (chế độ trộn cài đặt riêng theo từng Section)
               </span>
             </div>
 
@@ -865,7 +874,7 @@
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span id="teacher-room-status-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">PHÒNG CHỜ (WAITING)</span>
                   <span class="text-xs font-bold text-slate-700">Mã ca thi: <strong id="teacher-room-id-text" class="font-mono text-emerald-800">------</strong></span>
-                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 100 HS</span>
+                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 200 HS</span>
                   <span id="teacher-peer-status" class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-signal"></i> Đang khởi tạo kênh trực tiếp...</span>
                 </div>
                 <div class="flex items-center gap-2 bg-[#1B4332] text-white px-3.5 py-1.5 rounded-xl font-mono text-sm font-extrabold">
@@ -895,7 +904,7 @@
                     <div class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
                       <i class="fa-solid fa-link text-emerald-600"></i> Link tham gia phòng chờ siêu ngắn (Chỉ dùng riêng cho 1 lớp / 1 ca thi):
                     </div>
-                    <p class="text-[11px] text-slate-600 mt-0.5">Học sinh quét mã QR lớn bên trái hoặc mở link ngắn bên dưới để vào phòng chờ (tối đa 100 học sinh). Ngay khi thầy/cô bấm <strong>"Bắt đầu tính giờ"</strong>, link này sẽ tự động khóa không nhận thêm thí sinh vào muộn.</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Học sinh quét mã QR lớn bên trái hoặc mở link ngắn bên dưới để vào phòng chờ (tối đa 200 học sinh). Ngay khi thầy/cô bấm <strong>"Bắt đầu tính giờ"</strong>, link này sẽ tự động khóa không nhận thêm thí sinh vào muộn.</p>
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-2">
@@ -989,7 +998,7 @@
                     <span class="text-xs text-slate-400">/</span>
                     <span id="roster-count-inexam" class="text-xl font-black text-sky-700 font-mono">0</span>
                   </div>
-                  <div class="text-[10px] font-semibold text-slate-500 mt-1">Tổng: <strong id="roster-count-total">0</strong> / 100 HS</div>
+                  <div class="text-[10px] font-semibold text-slate-500 mt-1">Tổng: <strong id="roster-count-total">0</strong> / 200 HS</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-white border border-emerald-200 shadow-sm">
                   <div class="text-[10px] font-extrabold uppercase text-emerald-700">Đã nộp bài</div>
@@ -1059,7 +1068,12 @@
                       </h4>
                       <p class="text-[11px] text-rose-900/80">Ghi nhận tức thời mọi hành vi vi phạm trong ca thi</p>
                     </div>
-                    <span id="cheat-report-count-badge" class="px-2.5 py-0.5 rounded-full bg-[#9B2C2C] text-white text-[11px] font-black font-mono">0</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="toggleTeacherAlertSound()" data-alert-sound-btn class="px-2 py-1 rounded-lg bg-white/90 hover:bg-white border border-rose-200 text-rose-800 text-[10px] font-extrabold flex items-center gap-1 transition" title="Bật/tắt âm báo khi có học sinh gian lận">
+                        <i class="fa-solid fa-volume-high"></i><span>Âm báo</span>
+                      </button>
+                      <span id="cheat-report-count-badge" class="px-2.5 py-0.5 rounded-full bg-[#9B2C2C] text-white text-[11px] font-black font-mono">0</span>
+                    </div>
                   </div>
 
                   <!-- Violation Category Breakdown Chips -->
@@ -1258,7 +1272,12 @@
                     <div class="text-xs font-black text-rose-950 flex items-center gap-1.5">
                       <i class="fa-solid fa-shield-virus text-rose-600"></i> Nhật ký vi phạm gộp cả lớp
                     </div>
-                    <span id="dual-uni-cheat-count" class="px-2 py-0.5 rounded-full bg-[#9B2C2C] text-white text-[10px] font-black font-mono">0</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="toggleTeacherAlertSound()" data-alert-sound-btn class="px-2 py-0.5 rounded-lg bg-white/90 hover:bg-white border border-rose-200 text-rose-800 text-[10px] font-extrabold flex items-center gap-1 transition" title="Bật/tắt âm báo khi có học sinh gian lận">
+                        <i class="fa-solid fa-volume-high"></i><span>Âm báo</span>
+                      </button>
+                      <span id="dual-uni-cheat-count" class="px-2 py-0.5 rounded-full bg-[#9B2C2C] text-white text-[10px] font-black font-mono">0</span>
+                    </div>
                   </div>
                   <div id="dual-uni-cheat-categories" class="px-3.5 py-2.5 border-b border-rose-200 bg-white flex flex-wrap gap-1 text-[10px] font-extrabold">
                     <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">Chưa ghi nhận hành vi gian lận</span>
@@ -1381,18 +1400,63 @@
            3. RESULT STATISTICS ARCHIVE TAB
            ================================================================= -->
       <section id="setup-tab-stats" class="hidden space-y-5">
-        <div class="glass-card rounded-3xl shadow-md border border-white/80 p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-              <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-[#9B2C2C] text-white inline-flex items-center justify-center text-sm shadow"><i class="fa-solid fa-chart-column"></i></span>
-              Thống kê kết quả theo từng ca thi
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Mỗi ca thi đã xuất bản được lưu thành 1 mục riêng biệt gồm đầy đủ danh sách thí sinh, phổ điểm, tỷ lệ đúng từng Section và xuất file Excel / HTML khoa học.</p>
+        <div class="glass-card rounded-3xl shadow-md border border-white/80 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-[#9B2C2C] text-white inline-flex items-center justify-center text-sm shadow"><i class="fa-solid fa-chart-column"></i></span>
+                Thống kê kết quả theo từng ca thi
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Mỗi ca thi đã xuất bản được lưu thành 1 mục riêng biệt gồm đầy đủ danh sách thí sinh, phổ điểm, tỷ lệ đúng từng Section và xuất file Excel / HTML khoa học.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="renderStatisticsTab()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs transition flex items-center gap-1.5">
+                <i class="fa-solid fa-arrows-rotate"></i> Làm mới dữ liệu
+              </button>
+              <div class="relative" id="stats-cleanup-dropdown-wrap">
+                <button type="button" onclick="toggleStatsCleanupMenu(event)" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-bold text-xs transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-broom"></i> Dọn dẹp ca thi cũ <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+                <div id="stats-cleanup-menu" class="hidden absolute right-0 mt-1.5 w-64 rounded-2xl bg-white shadow-xl border border-slate-200 py-1.5 z-30 text-xs">
+                  <div class="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Giải phóng bộ nhớ trình duyệt</div>
+                  <button type="button" onclick="cleanupOldArchiveSessions('OLDER_7D')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2">
+                    <i class="fa-regular fa-calendar-xmark text-amber-600 w-4"></i> Xóa ca thi cũ hơn 7 ngày
+                  </button>
+                  <button type="button" onclick="cleanupOldArchiveSessions('OLDER_30D')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2">
+                    <i class="fa-regular fa-calendar-minus text-amber-600 w-4"></i> Xóa ca thi cũ hơn 30 ngày
+                  </button>
+                  <button type="button" onclick="cleanupOldArchiveSessions('KEEP_10')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-indigo-600 w-4"></i> Chỉ giữ lại 10 ca gần nhất
+                  </button>
+                  <button type="button" onclick="cleanupOldArchiveSessions('TEMP_ONLY')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-sparkles text-emerald-600 w-4"></i> Dọn bản nháp &amp; phòng chờ rác
+                  </button>
+                  <div class="my-1 border-t border-slate-100"></div>
+                  <button type="button" onclick="cleanupOldArchiveSessions('ALL')" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 text-rose-700 font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can text-rose-600 w-4"></i> Xóa toàn bộ ca thi đã lưu
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="renderStatisticsTab()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs transition flex items-center gap-1.5">
-              <i class="fa-solid fa-arrows-rotate"></i> Làm mới dữ liệu
-            </button>
+
+          <!-- LocalStorage Capacity Bar & Warning -->
+          <div id="stats-storage-card" class="rounded-2xl bg-slate-50/90 border border-slate-200/90 p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 font-extrabold text-slate-700">
+                <i class="fa-solid fa-hard-drive text-indigo-600"></i>
+                <span>Dung lượng lưu trữ trình duyệt (localStorage):</span>
+                <span id="stats-storage-pct" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[11px] font-black">0.0%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-500">
+                <span id="stats-storage-size" class="font-mono text-slate-700">0.00 MB / 5.00 MB</span>
+                <span id="stats-storage-breakdown" class="hidden sm:inline text-slate-400">Thống kê: 0 KB • Đề thi: 0 KB</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200/90 overflow-hidden">
+              <div id="stats-storage-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 1%"></div>
+            </div>
+            <div id="stats-storage-warning" class="hidden text-[11px] font-bold px-3 py-1.5 rounded-xl"></div>
           </div>
         </div>
 
@@ -2097,13 +2161,19 @@
     const STORAGE_ACTIVE_DUAL_SESSION_KEY = 'EDUSHIELD_ACTIVE_DUAL_SESSION_V1';
     const STORAGE_STUDENT_LOBBY_PREFIX = 'EDUSHIELD_LOBBY_';
     let isPageUnloading = false;
-    const MAX_STUDENTS_PER_SESSION = 100;
+    const MAX_STUDENTS_PER_SESSION = 200;
+    const PEER_BROADCAST_BATCH_SIZE = 20;
+    const PEER_BROADCAST_BATCH_DELAY_MS = 60;
 
     const PEER_ICE_CONFIG = {
       config: {
+        iceCandidatePoolSize: 10,
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' }
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:stun4.l.google.com:19302' }
         ]
       }
     };
@@ -2255,12 +2325,18 @@
         unlockCount: 0,
         lockThreshold: 0,
         lastViolationAt: 0,
+        lastFocusBurstAt: 0,
+        lastViolationByCode: {},
+        pendingViolations: [],
+        baselineWidth: window.innerWidth,
+        baselineHeight: window.innerHeight,
         logs: [],
         lastWindowWidth: window.innerWidth,
         lastWindowHeight: window.innerHeight,
         lastViewportWidth: window.visualViewport ? window.visualViewport.width : window.innerWidth,
         lastViewportHeight: window.visualViewport ? window.visualViewport.height : window.innerHeight,
         progressPingTimer: null,
+        answerRevealReceived: false,
         lastResult: null
       }
     };
@@ -2278,6 +2354,223 @@
 
     function safeRemoveStorage(key) {
       try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    /* ---------------------------------------------------------------------
+       SHA-256 SYNCHRONOUS HASHER & EXAM ANSWER SANITIZER (PEERJS SECURITY)
+       --------------------------------------------------------------------- */
+    const SHA256_K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+
+    function sha256Hex(inputStr) {
+      const str = String(inputStr ?? '');
+      let bytes;
+      if (typeof TextEncoder !== 'undefined') {
+        bytes = new TextEncoder().encode(str);
+      } else {
+        const utf8 = unescape(encodeURIComponent(str));
+        bytes = new Uint8Array(utf8.length);
+        for (let i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
+      }
+      const bitLen = bytes.length * 8;
+      const totalBlocks = (((bytes.length + 8) >> 6) + 1) * 16;
+      const w = new Uint32Array(totalBlocks);
+      for (let i = 0; i < bytes.length; i++) {
+        w[i >> 2] |= bytes[i] << (24 - (i & 3) * 8);
+      }
+      w[bytes.length >> 2] |= 0x80 << (24 - (bytes.length & 3) * 8);
+      w[totalBlocks - 2] = Math.floor(bitLen / 0x100000000);
+      w[totalBlocks - 1] = bitLen >>> 0;
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const sched = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let blk = 0; blk < totalBlocks; blk += 16) {
+        for (let i = 0; i < 16; i++) sched[i] = w[blk + i];
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(sched[i - 15], 7) ^ rotr(sched[i - 15], 18) ^ (sched[i - 15] >>> 3);
+          const s1 = rotr(sched[i - 2], 17) ^ rotr(sched[i - 2], 19) ^ (sched[i - 2] >>> 10);
+          sched[i] = (sched[i - 16] + s0 + sched[i - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + SHA256_K[i] + sched[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    function generateAnswerSalt() {
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        const arr = new Uint32Array(4);
+        crypto.getRandomValues(arr);
+        return Array.from(arr).map(n => n.toString(16).padStart(8, '0')).join('');
+      }
+      return `${generateId(12)}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function sanitizeSectionsForStudent(sections, essayOpts) {
+      const cloned = deepClone(sections || []);
+      const opts = {
+        strictCase: !essayOpts || essayOpts.strictEssayCase !== false,
+        strictPeriod: !essayOpts || essayOpts.strictEssayPeriod !== false
+      };
+      cloned.forEach(sec => {
+        (sec.questions || []).forEach(q => {
+          const salt = generateAnswerSalt();
+          q.answerSalt = salt;
+          if (q.type === 'mcq') {
+            if (typeof q.correctIdx === 'number') {
+              q.answerHash = sha256Hex(`${salt}:MCQ:${q.correctIdx}`);
+            }
+            delete q.correctIdx;
+          } else {
+            const rawKeys = String(q.answerKey || '').split('|').map(k => k.trim()).filter(Boolean);
+            q.answerHashes = rawKeys.map(k => sha256Hex(`${salt}:ESSAY:${normalizeEssayForCompare(k, opts)}`));
+            delete q.answerKey;
+          }
+        });
+      });
+      return cloned;
+    }
+
+    function isMcqAnswerCorrect(q, ans) {
+      if (ans === undefined || ans === null) return false;
+      if (q && q.answerHash && q.answerSalt) {
+        return sha256Hex(`${q.answerSalt}:MCQ:${Number(ans)}`) === q.answerHash;
+      }
+      return ans === q.correctIdx;
+    }
+
+    function resolveMcqCorrectIdx(q) {
+      if (typeof q.correctIdx === 'number') return q.correctIdx;
+      if (q && q.answerHash && q.answerSalt && Array.isArray(q.options)) {
+        for (let i = 0; i < q.options.length; i++) {
+          if (sha256Hex(`${q.answerSalt}:MCQ:${i}`) === q.answerHash) return i;
+        }
+      }
+      return -1;
+    }
+
+    function isEssayAnswerCorrect(q, studentVal, customOpts) {
+      if (!q) return false;
+      if (Array.isArray(q.answerHashes) && q.answerHashes.length && q.answerSalt) {
+        if (typeof studentVal !== 'string' || !studentVal.trim()) return false;
+        const normStu = normalizeEssayForCompare(studentVal, customOpts);
+        if (!normStu) return false;
+        const stuHash = sha256Hex(`${q.answerSalt}:ESSAY:${normStu}`);
+        return q.answerHashes.includes(stuHash);
+      }
+      return checkEssayAnswer(studentVal, q.answerKey, customOpts);
+    }
+
+    function hydrateDetailedAnswersFromSections(detailedAnswers, sections) {
+      if (!Array.isArray(detailedAnswers) || !Array.isArray(sections)) return detailedAnswers;
+      return detailedAnswers.map((sec, sIdx) => {
+        const refSec = sections[sec.sectionIdx ?? sIdx];
+        if (!refSec || !Array.isArray(refSec.questions)) return sec;
+        const items = (sec.items || []).map((item, qIdx) => {
+          const refQ = refSec.questions[(item.orderInSec ? item.orderInSec - 1 : qIdx)] || refSec.questions[qIdx];
+          if (!refQ) return item;
+          const out = { ...item };
+          if (out.type === 'mcq') {
+            if (typeof out.correctIdx !== 'number' && typeof refQ.correctIdx === 'number') {
+              out.correctIdx = refQ.correctIdx;
+            }
+          } else {
+            if (!out.answerKey && refQ.answerKey) {
+              out.answerKey = refQ.answerKey;
+            }
+            if (!out.essayHint && !out.isCorrect && typeof out.studentAnswer === 'string' && out.studentAnswer.trim() && out.answerKey) {
+              out.essayHint = diagnoseEssayMismatch(out.studentAnswer, out.answerKey);
+            }
+          }
+          return out;
+        });
+        return { ...sec, items };
+      });
+    }
+
+    function buildAnswerRevealMap(sections) {
+      const map = {};
+      (sections || []).forEach(sec => {
+        (sec.questions || []).forEach(q => {
+          if (!q || !q.id) return;
+          map[q.id] = {
+            correctIdx: typeof q.correctIdx === 'number' ? q.correctIdx : -1,
+            answerKey: q.answerKey || '',
+            explanation: q.explanation || ''
+          };
+        });
+      });
+      return map;
+    }
+
+    function applyAnswerRevealToExam(revealMap) {
+      if (!revealMap || typeof revealMap !== 'object') return false;
+      state.exam.answerRevealReceived = true;
+      const syncQuestionList = (list) => {
+        (list || []).forEach(q => {
+          const rev = q && q.id ? revealMap[q.id] : null;
+          if (!rev) return;
+          if (q.type === 'mcq') {
+            if (resolveMcqCorrectIdx(q) < 0 && typeof rev.correctIdx === 'number' && rev.correctIdx >= 0) {
+              q.correctIdx = rev.correctIdx;
+            }
+          } else if (rev.answerKey) {
+            q.answerKey = rev.answerKey;
+          }
+          if (rev.explanation) {
+            q.explanation = rev.explanation;
+          }
+        });
+      };
+
+      (state.exam.preparedSections || []).forEach(sec => syncQuestionList(sec.questions));
+      syncQuestionList(state.exam.flatQuestions);
+
+      if (state.exam.lastResult) {
+        state.exam.lastResult.detailedAnswers = hydrateDetailedAnswersFromSections(
+          state.exam.lastResult.detailedAnswers,
+          state.exam.preparedSections
+        );
+      }
+      return true;
+    }
+
+    function requestAnswerRevealIfEligible() {
+      const ss = state.studentSession;
+      if (!ss || !ss.id || state.exam.answerRevealReceived) return;
+      const localRoom = readRoomStateFromStorage(ss.id);
+      if (localRoom && localRoom.answerRevealMap) {
+        applyAnswerRevealToExam(localRoom.answerRevealMap);
+        if (state.exam.lastResult) renderDetailedReviewList();
+        return;
+      }
+      sendToTeacherChannel({
+        type: 'REQUEST_ANSWER_REVEAL',
+        sessionId: ss.id,
+        studentId: ss.studentId
+      });
     }
 
     function deepClone(obj) {
@@ -3329,18 +3622,20 @@
     }
 
     /* =====================================================================
-       G. TEACHER LIVE ROOM, LARGE QR CODE & REAL-TIME SYNC (UP TO 100 HS)
+       G. TEACHER LIVE ROOM, LARGE QR CODE & REAL-TIME SYNC (UP TO 200 HS)
        ===================================================================== */
     function buildTeacherExamPayload() {
+      const strictEssayCase = state.config.strictEssayCase !== false;
+      const strictEssayPeriod = state.config.strictEssayPeriod !== false;
       return {
         title: state.config.title,
         targetClass: state.teacherSession.targetClass || state.config.targetClass,
         durationMinutes: state.config.durationMinutes,
         maxViolations: state.config.maxViolations,
         lockReviewUntilEnd: state.config.lockReviewUntilEnd,
-        strictEssayCase: state.config.strictEssayCase !== false,
-        strictEssayPeriod: state.config.strictEssayPeriod !== false,
-        sections: state.config.sections
+        strictEssayCase,
+        strictEssayPeriod,
+        sections: sanitizeSectionsForStudent(state.config.sections, { strictEssayCase, strictEssayPeriod })
       };
     }
 
@@ -3534,13 +3829,87 @@
       showToast('Đã tải xuống hình ảnh mã QR sắc nét!', 'success');
     }
 
+    let teacherArchiveSyncTimer = null;
+    function scheduleTeacherArchiveSync() {
+      if (teacherArchiveSyncTimer) return;
+      teacherArchiveSyncTimer = setTimeout(() => {
+        teacherArchiveSyncTimer = null;
+        syncTeacherSessionToArchive();
+        persistActiveTeacherSession();
+      }, 3000);
+    }
+
+    let teacherAlertSoundEnabled = true;
+    let teacherAudioCtx = null;
+
+    function toggleTeacherAlertSound() {
+      teacherAlertSoundEnabled = !teacherAlertSoundEnabled;
+      document.querySelectorAll('[data-alert-sound-btn]').forEach(btn => {
+        btn.innerHTML = teacherAlertSoundEnabled
+          ? '<i class="fa-solid fa-volume-high"></i><span>Âm báo</span>'
+          : '<i class="fa-solid fa-volume-xmark"></i><span>Tắt âm</span>';
+        btn.className = teacherAlertSoundEnabled
+          ? 'px-2 py-0.5 rounded-lg bg-white/90 hover:bg-white border border-rose-200 text-rose-800 text-[10px] font-extrabold flex items-center gap-1 transition'
+          : 'px-2 py-0.5 rounded-lg bg-slate-200/90 hover:bg-slate-200 border border-slate-300 text-slate-600 text-[10px] font-extrabold flex items-center gap-1 transition';
+      });
+      if (teacherAlertSoundEnabled) playTeacherViolationBeep(false);
+    }
+
+    function playTeacherViolationBeep(isLocked) {
+      if (!teacherAlertSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!teacherAudioCtx) teacherAudioCtx = new AudioCtx();
+        if (teacherAudioCtx.state === 'suspended') teacherAudioCtx.resume().catch(() => {});
+        const now = teacherAudioCtx.currentTime;
+        const playTone = (freq, startOffset, dur, type) => {
+          const osc = teacherAudioCtx.createOscillator();
+          const gain = teacherAudioCtx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.001, now + startOffset);
+          gain.gain.linearRampToValueAtTime(0.11, now + startOffset + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+          osc.connect(gain);
+          gain.connect(teacherAudioCtx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + dur + 0.01);
+        };
+        if (isLocked) {
+          playTone(880, 0, 0.14, 'sawtooth');
+          playTone(660, 0.15, 0.22, 'sawtooth');
+        } else {
+          playTone(760, 0, 0.14, 'triangle');
+        }
+      } catch (e) {}
+    }
+
+    function flushTeacherViolationUIImmediate(isDual) {
+      if (isDual) {
+        if (state.dualUiThrottleTimer) {
+          clearTimeout(state.dualUiThrottleTimer);
+          state.dualUiThrottleTimer = null;
+        }
+        updateDualLiveControlUI();
+        if (typeof scheduleDualArchiveSync === 'function') scheduleDualArchiveSync();
+      } else {
+        if (state.teacherUiThrottleTimer) {
+          clearTimeout(state.teacherUiThrottleTimer);
+          state.teacherUiThrottleTimer = null;
+        }
+        updateTeacherLiveControlUI();
+        scheduleTeacherArchiveSync();
+      }
+    }
+
     function scheduleTeacherUIUpdate() {
       if (state.teacherUiThrottleTimer) return;
       state.teacherUiThrottleTimer = setTimeout(() => {
         state.teacherUiThrottleTimer = null;
         updateTeacherLiveControlUI();
-        syncTeacherSessionToArchive();
-      }, 220);
+        scheduleTeacherArchiveSync();
+      }, 500);
     }
 
     function sendToSpecificStudent(studentId, directConn, msg) {
@@ -3561,11 +3930,20 @@
       if (ts.bc) {
         try { ts.bc.postMessage(packet); } catch (e) {}
       }
-      Object.values(ts.conns || {}).forEach(conn => {
-        if (conn && conn.open) {
-          try { conn.send(packet); } catch (e) {}
-        }
-      });
+      const openConns = Object.values(ts.conns || {}).filter(c => c && c.open);
+      for (let i = 0; i < openConns.length; i += PEER_BROADCAST_BATCH_SIZE) {
+        const batch = openConns.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
+        const delay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
+        const sendBatch = () => {
+          batch.forEach(conn => {
+            if (conn && conn.open) {
+              try { conn.send(packet); } catch (e) {}
+            }
+          });
+        };
+        if (delay === 0) sendBatch();
+        else setTimeout(sendBatch, delay);
+      }
     }
 
     function teacherCreateLiveRoom() {
@@ -3611,13 +3989,28 @@
           const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
           ts.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
           ts.peer.on('open', () => {
-            if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã sẵn sàng (tối đa 100 HS)';
+            if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã sẵn sàng (tối đa 200 HS)';
           });
           ts.peer.on('connection', (conn) => {
+            let boundStudentId = null;
             conn.on('data', (data) => {
-              if (data && data.studentId) ts.conns[data.studentId] = conn;
+              if (data && data.studentId) {
+                boundStudentId = data.studentId;
+                const oldConn = ts.conns[boundStudentId];
+                if (oldConn && oldConn !== conn && !oldConn.open) {
+                  try { oldConn.close(); } catch (e) {}
+                }
+                ts.conns[boundStudentId] = conn;
+              }
               handleTeacherIncomingMessage(data, conn);
             });
+            const cleanupConn = () => {
+              if (boundStudentId && ts.conns[boundStudentId] === conn) {
+                delete ts.conns[boundStudentId];
+              }
+            };
+            conn.on('close', cleanupConn);
+            conn.on('error', cleanupConn);
           });
           ts.peer.on('error', () => {
             if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-wifi text-amber-600"></i> Đang chạy chế độ nội bộ (BroadcastChannel)';
@@ -3692,11 +4085,23 @@
       if (!msg || !msg.type || !ts.id) return;
       if (msg.sessionId && msg.sessionId !== ts.id) return;
 
+      if (msg.type === 'REQUEST_ANSWER_REVEAL') {
+        const endTs = ts.startedAt ? (ts.startedAt + state.config.durationMinutes * 60 * 1000) : 0;
+        if (ts.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs - 3000)) {
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'ANSWER_REVEAL_PACKAGE',
+            answerRevealMap: buildAnswerRevealMap(state.config.sections)
+          });
+        }
+        return;
+      }
+
       if (msg.type === 'REQUEST_EXAM_PACKAGE') {
         if (ts.status === 'ENDED') {
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'END_EXAM',
-            reason: 'This exam session has already ended.'
+            reason: 'This exam session has already ended.',
+            answerRevealMap: buildAnswerRevealMap(state.config.sections)
           });
           return;
         }
@@ -3808,7 +4213,7 @@
         return;
       }
 
-      if (msg.type === 'STUDENT_UPDATE') {
+      if (msg.type === 'STUDENT_UPDATE' || msg.type === 'VIOLATION_ALERT') {
         const prev = ts.roster[msg.studentId] || {};
         const totalQuestions = msg.totalQuestions !== undefined
           ? msg.totalQuestions
@@ -3843,7 +4248,14 @@
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
           latestViolationTime: msg.newViolationEvent ? msg.newViolationEvent.time : (prev.latestViolationTime || ''),
-          liveGrade: msg.liveGrade || prev.liveGrade || null,
+          liveGrade: msg.liveGrade
+            ? {
+                ...msg.liveGrade,
+                detailedAnswers: (Array.isArray(msg.liveGrade.detailedAnswers) && msg.liveGrade.detailedAnswers.length)
+                  ? hydrateDetailedAnswersFromSections(msg.liveGrade.detailedAnswers, state.config.sections)
+                  : ((prev.liveGrade && prev.liveGrade.detailedAnswers) || [])
+              }
+            : (prev.liveGrade || null),
           score10: msg.score10 !== undefined && msg.score10 !== null ? msg.score10 : prev.score10,
           earnedPoints: msg.earnedPoints !== undefined ? msg.earnedPoints : prev.earnedPoints,
           maxPoints: msg.maxPoints !== undefined ? msg.maxPoints : prev.maxPoints,
@@ -3853,35 +4265,56 @@
           finishReason: msg.finishReason || prev.finishReason,
           submittedAt: msg.submittedAt || prev.submittedAt,
           sectionBreakdown: msg.sectionBreakdown || prev.sectionBreakdown || [],
-          detailedAnswers: Array.isArray(msg.detailedAnswers) ? msg.detailedAnswers : (prev.detailedAnswers || []),
+          detailedAnswers: Array.isArray(msg.detailedAnswers)
+            ? hydrateDetailedAnswersFromSections(msg.detailedAnswers, state.config.sections)
+            : (prev.detailedAnswers || []),
           logs: msg.logs || prev.logs || [],
           updatedAt: getTimeString()
         };
 
-        // Record real-time anti-cheat incident report (deduplicated by eventId)
+        // Record real-time anti-cheat incident report (deduplicated by eventId + instant ACK & immediate UI)
+        let isFreshViolation = false;
         if (msg.newViolationEvent && msg.newViolationEvent.eventId) {
           if (!Array.isArray(ts.cheatReports)) ts.cheatReports = [];
-          const exists = ts.cheatReports.some(r => r.eventId === msg.newViolationEvent.eventId);
+          const evt = msg.newViolationEvent;
+          const exists = ts.cheatReports.some(r => r.eventId === evt.eventId);
           if (!exists) {
+            isFreshViolation = true;
+            const cat = classifyViolationReason(evt.reason || '', evt.code);
             ts.cheatReports.unshift({
-              eventId: msg.newViolationEvent.eventId,
+              eventId: evt.eventId,
+              code: evt.code || 'OTHER',
+              receivedAt: Date.now(),
               studentId: msg.studentId,
               studentName: ts.roster[msg.studentId].name,
               className: ts.roster[msg.studentId].className,
-              time: msg.newViolationEvent.time || getTimeString(),
-              reason: msg.newViolationEvent.reason || 'Vi phạm quy chế phòng thi',
-              category: classifyViolationReason(msg.newViolationEvent.reason || ''),
-              count: msg.newViolationEvent.count || ts.roster[msg.studentId].violations,
-              maxViolations: msg.newViolationEvent.maxViolations || ts.roster[msg.studentId].lockThreshold || state.config.maxViolations,
-              locked: Boolean(msg.newViolationEvent.locked)
+              time: evt.time || getTimeString(),
+              reason: evt.reason || 'Vi phạm quy chế phòng thi',
+              category: cat,
+              count: evt.count || ts.roster[msg.studentId].violations,
+              maxViolations: evt.maxViolations || ts.roster[msg.studentId].lockThreshold || state.config.maxViolations,
+              locked: Boolean(evt.locked)
             });
+            playTeacherViolationBeep(Boolean(evt.locked));
             showToast(
-              `Cảnh báo gian lận: ${ts.roster[msg.studentId].name} (${ts.roster[msg.studentId].className}) — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations || state.config.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
-              msg.newViolationEvent.locked ? 'error' : 'warning'
+              `[${cat}] ${ts.roster[msg.studentId].name} (${ts.roster[msg.studentId].className}) — Lần ${evt.count}/${evt.maxViolations || state.config.maxViolations}${evt.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
+              evt.locked ? 'error' : 'warning'
             );
           }
+          // Always send ACK so student clears retry queue immediately
+          sendToSpecificStudent(msg.studentId, conn, {
+            type: 'VIOLATION_ACK',
+            eventId: evt.eventId
+          });
         }
-        scheduleTeacherUIUpdate();
+        if (nextStatus === 'SUBMITTED') {
+          sendToSpecificStudent(msg.studentId, conn, { type: 'SUBMISSION_ACK' });
+        }
+        if (isFreshViolation || msg.type === 'VIOLATION_ALERT') {
+          flushTeacherViolationUIImmediate(false);
+        } else {
+          scheduleTeacherUIUpdate();
+        }
         return;
       }
 
@@ -4142,15 +4575,26 @@
       };
       broadcastToAllStudents(startPacket);
 
-      [1000, 2500].forEach(delay => {
+      [2000, 4500, 7500].forEach(delay => {
         setTimeout(() => {
           if (ts.status !== 'STARTED') return;
-          Object.keys(ts.roster).forEach(sid => {
+          const unconfirmed = Object.keys(ts.roster).filter(sid => {
             const s = ts.roster[sid];
-            if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
-              sendToSpecificStudent(sid, null, startPacket);
-            }
+            return s && s.status === 'IN_EXAM' && !s.confirmedInExam;
           });
+          for (let i = 0; i < unconfirmed.length; i += PEER_BROADCAST_BATCH_SIZE) {
+            const batch = unconfirmed.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
+            const batchDelay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
+            setTimeout(() => {
+              if (ts.status !== 'STARTED') return;
+              batch.forEach(sid => {
+                const s = ts.roster[sid];
+                if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
+                  sendToSpecificStudent(sid, null, startPacket);
+                }
+              });
+            }, batchDelay);
+          }
         }, delay);
       });
 
@@ -4165,12 +4609,18 @@
           ts.clockInterval = null;
           ts.status = 'ENDED';
           clearPersistedTeacherSession();
+          const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
             startedAt: ts.startedAt,
-            targetClass: ts.targetClass
+            targetClass: ts.targetClass,
+            answerRevealMap: revealMap
           });
-          broadcastToAllStudents({ type: 'END_EXAM', reason: 'Official exam time expired.' });
+          broadcastToAllStudents({
+            type: 'END_EXAM',
+            reason: 'Official exam time expired.',
+            answerRevealMap: revealMap
+          });
           setTimeout(() => {
             const cnt = finalizeIncompleteStudentsInRoster(ts.roster, ts.startedAt, state.config.sections);
             if (cnt > 0) {
@@ -4178,7 +4628,7 @@
               syncTeacherSessionToArchive();
               showToast(`Hết giờ thi! Đã tự động chốt điểm cho ${cnt} bài làm dang dở.`, 'info');
             }
-          }, 2500);
+          }, 6000);
         }
       }, 1000);
 
@@ -4201,14 +4651,17 @@
           ts.status = 'ENDED';
           clearPersistedTeacherSession();
           if (ts.clockInterval) { clearInterval(ts.clockInterval); ts.clockInterval = null; }
+          const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
             startedAt: ts.startedAt,
-            targetClass: ts.targetClass
+            targetClass: ts.targetClass,
+            answerRevealMap: revealMap
           });
           broadcastToAllStudents({
             type: 'END_EXAM',
-            reason: 'Teacher has ended the exam session.'
+            reason: 'Teacher has ended the exam session.',
+            answerRevealMap: revealMap
           });
           document.getElementById('btn-start-timer').disabled = true;
           document.getElementById('btn-end-room').disabled = true;
@@ -4223,17 +4676,33 @@
               syncTeacherSessionToArchive();
               showToast(`Đã tự động chốt & cập nhật điểm cho ${cnt} bài làm dang dở.`, 'info');
             }
-          }, 2500);
+          }, 6000);
         }
       });
     }
 
-    function classifyViolationReason(reason) {
+    function classifyViolationReason(reason, code) {
+      const map = {
+        TAB_SWITCH: 'Chuyển tab / Ẩn màn hình',
+        WINDOW_BLUR: 'Bong bóng chat / Rời cửa sổ',
+        EXIT_FULLSCREEN: 'Thoát toàn màn hình',
+        SPLIT_SCREEN: 'Chia đôi / Thu nhỏ cửa sổ',
+        COPY_PASTE: 'Copy / Paste / Kéo thả',
+        SHORTCUT_BLOCKED: 'Phím tắt cấm / Chụp màn hình',
+        DEVTOOLS: 'Mở DevTools / Kiểm tra trang',
+        RIGHT_CLICK: 'Chuột phải trong khi thi'
+      };
+      if (code && map[code]) return map[code];
       const r = String(reason || '').toLowerCase();
-      if (r.includes('tab') || r.includes('minimized')) return 'Chuyển tab';
-      if (r.includes('fullscreen')) return 'Thoát toàn màn hình';
-      if (r.includes('focus') || r.includes('bubble') || r.includes('chat') || r.includes('resize') || r.includes('split-screen') || r.includes('viewport')) return 'Bong bóng chat / Rời cửa sổ';
-      if (r.includes('paste') || r.includes('copy') || r.includes('shortcut') || r.includes('right-click') || r.includes('bulk') || r.includes('drag')) return 'Copy / Paste / Phím tắt';
+      if (r.includes('tab') || r.includes('minimized') || r.includes('hidden')) return map.TAB_SWITCH;
+      if (r.includes('fullscreen')) return map.EXIT_FULLSCREEN;
+      if (r.includes('split') || r.includes('resized') || r.includes('viewport') || r.includes('floating window')) return map.SPLIT_SCREEN;
+      if (r.includes('focus') || r.includes('bubble') || r.includes('chat') || r.includes('external app')) return map.WINDOW_BLUR;
+      if (r.includes('devtools') || r.includes('developer tools') || r.includes('f12')) return map.DEVTOOLS;
+      if (r.includes('printscreen') || r.includes('screenshot') || r.includes('capture')) return map.SHORTCUT_BLOCKED;
+      if (r.includes('paste') || r.includes('copy') || r.includes('cut') || r.includes('bulk') || r.includes('drag')) return map.COPY_PASTE;
+      if (r.includes('shortcut')) return map.SHORTCUT_BLOCKED;
+      if (r.includes('right-click') || r.includes('context menu')) return map.RIGHT_CLICK;
       return 'Vi phạm khác';
     }
 
@@ -4539,8 +5008,16 @@
       const tbody = document.getElementById('teacher-roster-tbody');
       if (!tbody) return;
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">${list.length ? 'Không có thí sinh nào khớp bộ lọc hiện tại.' : 'Chưa có học sinh nào tham gia phòng thi này.'}</td></tr>`;
+        const emptyText = list.length ? 'Không có thí sinh nào khớp bộ lọc hiện tại.' : 'Chưa có học sinh nào tham gia phòng thi này.';
+        if (tbody.dataset.emptyMsg !== emptyText) {
+          tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">${emptyText}</td></tr>`;
+          tbody.dataset.emptyMsg = emptyText;
+        }
         return;
+      }
+      if (tbody.dataset.emptyMsg) {
+        tbody.innerHTML = '';
+        delete tbody.dataset.emptyMsg;
       }
 
       const statusMeta = {
@@ -4551,20 +5028,56 @@
         LOCKED_CHEAT: { text: 'Bị khóa vi phạm', cls: 'bg-[#F3E9DB] text-rose-800' }
       };
 
-      tbody.innerHTML = filtered.map(stu => {
+      const existingRows = new Map();
+      Array.from(tbody.children).forEach(tr => {
+        if (tr.dataset && tr.dataset.studentId) existingRows.set(tr.dataset.studentId, tr);
+      });
+      const keepIds = new Set(filtered.map(s => String(s.studentId)));
+      existingRows.forEach((tr, id) => {
+        if (!keepIds.has(id)) tr.remove();
+      });
+
+      filtered.forEach((stu, idx) => {
+        const sid = String(stu.studentId);
         const sm = statusMeta[stu.status] || { text: stu.status, cls: 'bg-slate-100 text-slate-700' };
         const totQ = stu.totalQuestions || defaultTotalQ;
         const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
         const pct = getStudentPct(stu);
         const stuThreshold = stu.lockThreshold || state.config.maxViolations;
-        const barColor = stu.status === 'LOCKED_CHEAT'
-          ? 'bg-[#A94438]'
-          : stu.status === 'SUBMITTED'
-            ? 'bg-emerald-500'
-            : 'bg-gradient-to-r from-[#1B4332] to-sky-500';
+        const liveScoreVal = (stu.status === 'IN_EXAM' && stu.liveGrade && typeof stu.liveGrade.score10 === 'number')
+          ? Number(stu.liveGrade.score10).toFixed(2)
+          : '';
+        const finalScoreVal = (stu.score10 !== null && stu.score10 !== undefined)
+          ? Number(stu.score10).toFixed(2)
+          : '---';
+        const rowSig = [
+          stu.name, stu.className, stu.updatedAt, stu.status,
+          stu.currentSectionIdx, stu.currentSectionTitle,
+          ansQ, totQ, pct, stu.violations || 0, stuThreshold,
+          stu.unlockCount || 0, stu.latestViolation || '',
+          liveScoreVal, finalScoreVal
+        ].join('|');
 
-        return `
-          <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/70' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}">
+        const rowClass = `hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/70' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}`;
+        let tr = existingRows.get(sid);
+        if (!tr) {
+          tr = document.createElement('tr');
+          tr.dataset.studentId = sid;
+        }
+        if (tr.className !== rowClass) tr.className = rowClass;
+
+        if (tr.dataset.rowSig !== rowSig) {
+          tr.dataset.rowSig = rowSig;
+          const barColor = stu.status === 'LOCKED_CHEAT'
+            ? 'bg-[#A94438]'
+            : stu.status === 'SUBMITTED'
+              ? 'bg-emerald-500'
+              : 'bg-gradient-to-r from-[#1B4332] to-sky-500';
+          const liveScoreBadge = liveScoreVal
+            ? `<span class="text-slate-400 font-semibold ml-1" title="Điểm tạm tính theo số câu đã làm">• Tạm: ${liveScoreVal}đ</span>`
+            : '';
+
+          tr.innerHTML = `
             <td class="px-3.5 py-3">
               <div class="font-bold text-slate-900">${escapeHTML(stu.name)}</div>
               <div class="text-[10px] font-semibold text-slate-500">Lớp ${escapeHTML(stu.className)} • ${escapeHTML(stu.updatedAt || '')}</div>
@@ -4577,9 +5090,9 @@
             </td>
             <td class="px-3.5 py-3">
               <div class="space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span class="text-slate-700 font-mono">${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? 'Chưa bắt đầu' : `${ansQ}/${totQ} câu`}</span>
-                  <span class="text-indigo-700 font-mono">${pct}%</span>
+                <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                  <span class="text-slate-700 font-mono truncate">${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? 'Chưa bắt đầu' : `${ansQ}/${totQ} câu${liveScoreBadge}`}</span>
+                  <span class="text-indigo-700 font-mono shrink-0">${pct}%</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                   <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width:${pct}%"></div>
@@ -4591,7 +5104,7 @@
               ${(stu.unlockCount || 0) > 0 ? `<div class="text-[9px] text-amber-700 font-extrabold mt-0.5">Đã mở khóa ${stu.unlockCount} lần</div>` : ''}
               ${stu.latestViolation ? `<div class="text-[9px] text-rose-600 font-bold truncate max-w-[115px] mx-auto mt-0.5" title="${escapeHTML(stu.latestViolation)}">${escapeHTML(classifyViolationReason(stu.latestViolation))}</div>` : ''}
             </td>
-            <td class="px-3.5 py-3 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
+            <td class="px-3.5 py-3 text-center font-mono font-extrabold text-brand-700">${finalScoreVal}</td>
             <td class="px-3.5 py-3 text-right">
               <div class="inline-flex items-center justify-end gap-1.5">
                 <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}')" class="px-2 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[11px]" title="Xem chi tiết tiến độ & nhật ký">
@@ -4607,9 +5120,12 @@
                 }
               </div>
             </td>
-          </tr>
-        `;
-      }).join('');
+          `;
+        }
+        if (tbody.children[idx] !== tr) {
+          tbody.appendChild(tr);
+        }
+      });
     }
 
     function renderTeacherCheatReportFeed() {
@@ -4647,11 +5163,13 @@
         return;
       }
 
-      feedEl.innerHTML = reports.slice(0, 60).map(rep => {
+      const nowMs = Date.now();
+      feedEl.innerHTML = reports.slice(0, 80).map((rep, idx) => {
         const stuObj = ts.roster && ts.roster[rep.studentId];
         const stillLocked = stuObj && stuObj.status === 'LOCKED_CHEAT';
+        const isFresh = rep.receivedAt && (nowMs - rep.receivedAt) < 6000;
         return `
-          <div class="p-3 rounded-2xl border ${rep.locked ? 'bg-[#F3E9DB]/85 border-rose-300' : 'bg-white border-rose-200'} shadow-sm space-y-1.5">
+          <div class="p-3 rounded-2xl border ${rep.locked ? 'bg-[#F3E9DB]/85 border-rose-300' : 'bg-white border-rose-200'} ${isFresh ? 'cheat-card-fresh ring-2 ring-rose-500/70' : ''} shadow-sm space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="font-extrabold text-xs text-slate-900 truncate">
                 ${escapeHTML(rep.studentName)} <span class="font-semibold text-slate-500">(${escapeHTML(rep.className)})</span>
@@ -5191,15 +5709,17 @@
       const lbl = room.label || `Mã đề ${slot}`;
       const rawTitle = String(cfg.title || 'English Test').trim();
       const displayTitle = rawTitle.toLowerCase().includes(lbl.toLowerCase()) ? rawTitle : `[${lbl}] ${rawTitle}`;
+      const strictEssayCase = ds.strictEssayCase !== false;
+      const strictEssayPeriod = ds.strictEssayPeriod !== false;
       return {
         title: displayTitle,
         targetClass: ds.targetClass || cfg.targetClass,
         durationMinutes: ds.durationMinutes,
         maxViolations: ds.maxViolations,
         lockReviewUntilEnd: ds.lockReviewUntilEnd,
-        strictEssayCase: ds.strictEssayCase !== false,
-        strictEssayPeriod: ds.strictEssayPeriod !== false,
-        sections: cfg.sections
+        strictEssayCase,
+        strictEssayPeriod,
+        sections: sanitizeSectionsForStudent(cfg.sections, { strictEssayCase, strictEssayPeriod })
       };
     }
 
@@ -5474,13 +5994,23 @@
       showToast(`Đã tải xuống mã QR của ${room ? room.label : slot}!`, 'success');
     }
 
+    let dualArchiveSyncTimer = null;
+    function scheduleDualArchiveSync() {
+      if (dualArchiveSyncTimer) return;
+      dualArchiveSyncTimer = setTimeout(() => {
+        dualArchiveSyncTimer = null;
+        getParallelSlotKeys().forEach(slot => syncDualRoomToArchive(slot));
+        persistActiveDualSession();
+      }, 3000);
+    }
+
     function scheduleDualUIUpdate() {
       if (state.dualUiThrottleTimer) return;
       state.dualUiThrottleTimer = setTimeout(() => {
         state.dualUiThrottleTimer = null;
         updateDualLiveControlUI();
-        getParallelSlotKeys().forEach(slot => syncDualRoomToArchive(slot));
-      }, 220);
+        scheduleDualArchiveSync();
+      }, 500);
     }
 
     function sendToDualSpecificStudent(slot, studentId, directConn, msg) {
@@ -5503,11 +6033,20 @@
       if (room.bc) {
         try { room.bc.postMessage(packet); } catch (e) {}
       }
-      Object.values(room.conns || {}).forEach(conn => {
-        if (conn && conn.open) {
-          try { conn.send(packet); } catch (e) {}
-        }
-      });
+      const openConns = Object.values(room.conns || {}).filter(c => c && c.open);
+      for (let i = 0; i < openConns.length; i += PEER_BROADCAST_BATCH_SIZE) {
+        const batch = openConns.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
+        const delay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
+        const sendBatch = () => {
+          batch.forEach(conn => {
+            if (conn && conn.open) {
+              try { conn.send(packet); } catch (e) {}
+            }
+          });
+        };
+        if (delay === 0) sendBatch();
+        else setTimeout(sendBatch, delay);
+      }
     }
 
     function teardownDualRooms() {
@@ -5623,10 +6162,25 @@
               if (el) el.innerHTML = '<i class="fa-solid fa-signal text-emerald-300"></i> PeerJS sẵn sàng';
             });
             room.peer.on('connection', (conn) => {
+              let boundStudentId = null;
               conn.on('data', (data) => {
-                if (data && data.studentId) room.conns[data.studentId] = conn;
+                if (data && data.studentId) {
+                  boundStudentId = data.studentId;
+                  const oldConn = room.conns[boundStudentId];
+                  if (oldConn && oldConn !== conn && !oldConn.open) {
+                    try { oldConn.close(); } catch (e) {}
+                  }
+                  room.conns[boundStudentId] = conn;
+                }
                 handleDualIncomingMessage(slot, data, conn);
               });
+              const cleanupConn = () => {
+                if (boundStudentId && room.conns[boundStudentId] === conn) {
+                  delete room.conns[boundStudentId];
+                }
+              };
+              conn.on('close', cleanupConn);
+              conn.on('error', cleanupConn);
             });
             room.peer.on('error', () => {
               const el = document.getElementById(`dual-${slot}-peer-status`);
@@ -5681,11 +6235,25 @@
 
       const roomTotalQ = ((room.examConfig && room.examConfig.sections) || []).reduce((s, sec) => s + (sec.questions || []).length, 0);
 
+      if (msg.type === 'REQUEST_ANSWER_REVEAL') {
+        const endTs = room.startedAt ? (room.startedAt + ds.durationMinutes * 60 * 1000) : 0;
+        if (room.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs - 3000)) {
+          const sections = (room.examConfig && room.examConfig.sections) || state.config.sections;
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'ANSWER_REVEAL_PACKAGE',
+            answerRevealMap: buildAnswerRevealMap(sections)
+          });
+        }
+        return;
+      }
+
       if (msg.type === 'REQUEST_EXAM_PACKAGE') {
         if (room.status === 'ENDED') {
+          const sections = (room.examConfig && room.examConfig.sections) || state.config.sections;
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'END_EXAM',
-            reason: 'This exam session has already ended.'
+            reason: 'This exam session has already ended.',
+            answerRevealMap: buildAnswerRevealMap(sections)
           });
           return;
         }
@@ -5802,7 +6370,7 @@
         return;
       }
 
-      if (msg.type === 'STUDENT_UPDATE') {
+      if (msg.type === 'STUDENT_UPDATE' || msg.type === 'VIOLATION_ALERT') {
         const prev = room.roster[msg.studentId] || {};
         const pos = allocateGlobalJoinOrder(prev);
         const totalQuestions = msg.totalQuestions !== undefined ? msg.totalQuestions : (prev.totalQuestions || roomTotalQ);
@@ -5834,7 +6402,14 @@
           sectionProgress: Array.isArray(msg.sectionProgress) ? msg.sectionProgress : (prev.sectionProgress || []),
           latestViolation: msg.newViolationEvent ? msg.newViolationEvent.reason : (msg.latestViolation || prev.latestViolation || ''),
           latestViolationTime: msg.newViolationEvent ? msg.newViolationEvent.time : (prev.latestViolationTime || ''),
-          liveGrade: msg.liveGrade || prev.liveGrade || null,
+          liveGrade: msg.liveGrade
+            ? {
+                ...msg.liveGrade,
+                detailedAnswers: (Array.isArray(msg.liveGrade.detailedAnswers) && msg.liveGrade.detailedAnswers.length)
+                  ? hydrateDetailedAnswersFromSections(msg.liveGrade.detailedAnswers, (room.examConfig || state.config).sections)
+                  : ((prev.liveGrade && prev.liveGrade.detailedAnswers) || [])
+              }
+            : (prev.liveGrade || null),
           score10: msg.score10 !== undefined && msg.score10 !== null ? msg.score10 : prev.score10,
           earnedPoints: msg.earnedPoints !== undefined ? msg.earnedPoints : prev.earnedPoints,
           maxPoints: msg.maxPoints !== undefined ? msg.maxPoints : prev.maxPoints,
@@ -5844,39 +6419,59 @@
           finishReason: msg.finishReason || prev.finishReason,
           submittedAt: msg.submittedAt || prev.submittedAt,
           sectionBreakdown: msg.sectionBreakdown || prev.sectionBreakdown || [],
-          detailedAnswers: Array.isArray(msg.detailedAnswers) ? msg.detailedAnswers : (prev.detailedAnswers || []),
+          detailedAnswers: Array.isArray(msg.detailedAnswers)
+            ? hydrateDetailedAnswersFromSections(msg.detailedAnswers, (room.examConfig || state.config).sections)
+            : (prev.detailedAnswers || []),
           logs: msg.logs || prev.logs || [],
           joinOrder: pos.joinOrder,
           joinedAt: pos.joinedAt,
           updatedAt: getTimeString()
         };
 
+        let isFreshDualViolation = false;
         if (msg.newViolationEvent && msg.newViolationEvent.eventId) {
           if (!Array.isArray(room.cheatReports)) room.cheatReports = [];
-          const exists = room.cheatReports.some(r => r.eventId === msg.newViolationEvent.eventId);
+          const evt = msg.newViolationEvent;
+          const exists = room.cheatReports.some(r => r.eventId === evt.eventId);
           if (!exists) {
+            isFreshDualViolation = true;
+            const cat = classifyViolationReason(evt.reason || '', evt.code);
             room.cheatReports.unshift({
-              eventId: msg.newViolationEvent.eventId,
+              eventId: evt.eventId,
+              code: evt.code || 'OTHER',
               slot,
               examLabel: room.label,
               timestamp: Date.now(),
+              receivedAt: Date.now(),
               studentId: msg.studentId,
               studentName: room.roster[msg.studentId].name,
               className: room.roster[msg.studentId].className,
-              time: msg.newViolationEvent.time || getTimeString(),
-              reason: msg.newViolationEvent.reason || 'Vi phạm quy chế phòng thi',
-              category: classifyViolationReason(msg.newViolationEvent.reason || ''),
-              count: msg.newViolationEvent.count || room.roster[msg.studentId].violations,
-              maxViolations: msg.newViolationEvent.maxViolations || room.roster[msg.studentId].lockThreshold || ds.maxViolations,
-              locked: Boolean(msg.newViolationEvent.locked)
+              time: evt.time || getTimeString(),
+              reason: evt.reason || 'Vi phạm quy chế phòng thi',
+              category: cat,
+              count: evt.count || room.roster[msg.studentId].violations,
+              maxViolations: evt.maxViolations || room.roster[msg.studentId].lockThreshold || ds.maxViolations,
+              locked: Boolean(evt.locked)
             });
+            playTeacherViolationBeep(Boolean(evt.locked));
             showToast(
-              `[${room.label}] Cảnh báo gian lận: ${room.roster[msg.studentId].name} — Lần ${msg.newViolationEvent.count}/${msg.newViolationEvent.maxViolations || ds.maxViolations}${msg.newViolationEvent.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
-              msg.newViolationEvent.locked ? 'error' : 'warning'
+              `[${room.label} • ${cat}] ${room.roster[msg.studentId].name} — Lần ${evt.count}/${evt.maxViolations || ds.maxViolations}${evt.locked ? ' [ĐÃ KHÓA BÀI]' : ''}`,
+              evt.locked ? 'error' : 'warning'
             );
           }
+          sendToDualSpecificStudent(slot, msg.studentId, conn, {
+            type: 'VIOLATION_ACK',
+            eventId: evt.eventId
+          });
         }
-        scheduleDualUIUpdate();
+        if (nextStatus === 'SUBMITTED') {
+          sendToDualSpecificStudent(slot, msg.studentId, conn, { type: 'SUBMISSION_ACK' });
+        }
+        if (isFreshDualViolation || msg.type === 'VIOLATION_ALERT') {
+          flushTeacherViolationUIImmediate(true);
+        } else {
+          scheduleDualUIUpdate();
+        }
         return;
       }
 
@@ -6197,15 +6792,26 @@
       };
       broadcastToDualSlot(slot, startPacket);
 
-      [1000, 2500].forEach(delay => {
+      [2000, 4500, 7500].forEach(delay => {
         setTimeout(() => {
           if (room.status !== 'STARTED') return;
-          Object.keys(room.roster).forEach(sid => {
+          const unconfirmed = Object.keys(room.roster).filter(sid => {
             const s = room.roster[sid];
-            if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
-              sendToDualSpecificStudent(slot, sid, null, startPacket);
-            }
+            return s && s.status === 'IN_EXAM' && !s.confirmedInExam;
           });
+          for (let i = 0; i < unconfirmed.length; i += PEER_BROADCAST_BATCH_SIZE) {
+            const batch = unconfirmed.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
+            const batchDelay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
+            setTimeout(() => {
+              if (room.status !== 'STARTED') return;
+              batch.forEach(sid => {
+                const s = room.roster[sid];
+                if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
+                  sendToDualSpecificStudent(slot, sid, null, startPacket);
+                }
+              });
+            }, batchDelay);
+          }
         }, delay);
       });
 
@@ -6253,14 +6859,18 @@
       const room = ds.rooms[slot];
       if (!room || !room.id || room.status === 'ENDED') return false;
       room.status = 'ENDED';
+      const revealSections = (room.examConfig && room.examConfig.sections) || state.config.sections;
+      const revealMap = buildAnswerRevealMap(revealSections);
       writeRoomStateToStorage(room.id, {
         status: 'ENDED',
         startedAt: room.startedAt,
-        targetClass: ds.targetClass
+        targetClass: ds.targetClass,
+        answerRevealMap: revealMap
       });
       broadcastToDualSlot(slot, {
         type: 'END_EXAM',
-        reason: 'Teacher has ended the exam session.'
+        reason: 'Teacher has ended the exam session.',
+        answerRevealMap: revealMap
       });
       const btnS = document.getElementById(`btn-dual-start-${slot}`);
       const btnE = document.getElementById(`btn-dual-end-${slot}`);
@@ -6276,7 +6886,7 @@
           updateDualLiveControlUI();
           showToast(`[${room.label}] Đã tự động chốt & cập nhật điểm cho ${cnt} bài làm dang dở.`, 'info');
         }
-      }, 2500);
+      }, 6000);
       return true;
     }
 
@@ -6569,8 +7179,16 @@
       const tbody = document.getElementById('dual-uni-roster-tbody');
       if (tbody) {
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">${mergedStudents.length ? 'Không có thí sinh nào khớp bộ lọc.' : 'Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ đứng Vị trí #1, vào sau đứng Vị trí #2...'}</td></tr>`;
+          const emptyText = mergedStudents.length ? 'Không có thí sinh nào khớp bộ lọc.' : 'Chưa có học sinh nào vào phòng chờ. Học sinh vào trước sẽ đứng Vị trí #1, vào sau đứng Vị trí #2...';
+          if (tbody.dataset.emptyMsg !== emptyText) {
+            tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">${emptyText}</td></tr>`;
+            tbody.dataset.emptyMsg = emptyText;
+          }
         } else {
+          if (tbody.dataset.emptyMsg) {
+            tbody.innerHTML = '';
+            delete tbody.dataset.emptyMsg;
+          }
           const stuStatusMeta = {
             WAITING: { text: 'Phòng chờ', cls: 'bg-amber-100 text-amber-800' },
             WAITING_LATE: { text: 'Chờ duyệt (Vào sau)', cls: 'bg-orange-100 text-orange-800 border border-orange-300 animate-pulse' },
@@ -6578,16 +7196,52 @@
             SUBMITTED: { text: 'Đã nộp', cls: 'bg-emerald-100 text-emerald-800' },
             LOCKED_CHEAT: { text: 'Bị khóa', cls: 'bg-[#F3E9DB] text-rose-800' }
           };
-          tbody.innerHTML = filtered.map((stu, i) => {
+
+          const existingRows = new Map();
+          Array.from(tbody.children).forEach(tr => {
+            if (tr.dataset && tr.dataset.rowKey) existingRows.set(tr.dataset.rowKey, tr);
+          });
+          const keepKeys = new Set(filtered.map(s => `${s._slot}:${s.studentId}`));
+          existingRows.forEach((tr, k) => {
+            if (!keepKeys.has(k)) tr.remove();
+          });
+
+          filtered.forEach((stu, i) => {
+            const rowKey = `${stu._slot}:${stu.studentId}`;
             const sm = stuStatusMeta[stu.status] || { text: stu.status, cls: 'bg-slate-100 text-slate-700' };
             const totQ = stu.totalQuestions || stu._defaultTotalQ || 0;
             const ansQ = stu.status === 'SUBMITTED' && stu.answeredCount === undefined ? totQ : (stu.answeredCount || 0);
             const pct = getPct(stu);
             const stuThreshold = stu.lockThreshold || ds.maxViolations;
-            const barColor = stu.status === 'LOCKED_CHEAT' ? 'bg-[#A94438]' : (stu.status === 'SUBMITTED' ? 'bg-emerald-500' : 'bg-sky-600');
             const posNum = stu.joinOrder || (i + 1);
-            return `
-              <tr class="hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/80' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}">
+            const liveScoreVal = (stu.status === 'IN_EXAM' && stu.liveGrade && typeof stu.liveGrade.score10 === 'number')
+              ? Number(stu.liveGrade.score10).toFixed(2)
+              : '';
+            const finalScoreVal = (stu.score10 !== null && stu.score10 !== undefined)
+              ? Number(stu.score10).toFixed(2)
+              : '---';
+            const rowSig = [
+              posNum, stu.name, stu.className, stu.joinedAt, stu.updatedAt,
+              stu._examLabel, stu.status, stu.currentSectionIdx, stu.currentSectionTitle,
+              ansQ, totQ, pct, stu.violations || 0, stuThreshold, stu.unlockCount || 0,
+              liveScoreVal, finalScoreVal
+            ].join('|');
+
+            const rowClass = `hover:bg-slate-50 ${stu.status === 'LOCKED_CHEAT' ? 'bg-[#FAF6EE]/80' : (stu.status === 'WAITING_LATE' ? 'bg-orange-50/70' : '')}`;
+            let tr = existingRows.get(rowKey);
+            if (!tr) {
+              tr = document.createElement('tr');
+              tr.dataset.rowKey = rowKey;
+            }
+            if (tr.className !== rowClass) tr.className = rowClass;
+
+            if (tr.dataset.rowSig !== rowSig) {
+              tr.dataset.rowSig = rowSig;
+              const barColor = stu.status === 'LOCKED_CHEAT' ? 'bg-[#A94438]' : (stu.status === 'SUBMITTED' ? 'bg-emerald-500' : 'bg-sky-600');
+              const liveScoreBadge = liveScoreVal
+                ? `<span class="text-slate-400 font-normal ml-1" title="Điểm tạm tính theo số câu đã làm">(~${liveScoreVal}đ)</span>`
+                : '';
+              tr.innerHTML = `
                 <td class="px-3 py-2.5 text-center">
                   <span class="inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[11px] font-black text-slate-800">#${posNum}</span>
                 </td>
@@ -6605,9 +7259,9 @@
                   ${renderLiveSectionBadge(stu, true)}
                 </td>
                 <td class="px-2.5 py-2.5">
-                  <div class="flex items-center justify-between text-[10px] font-mono font-bold">
-                    <span>${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? '---' : `${ansQ}/${totQ}`}</span>
-                    <span class="text-indigo-700">${pct}%</span>
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-mono font-bold">
+                    <span class="truncate">${(stu.status === 'WAITING' || stu.status === 'WAITING_LATE') ? '---' : `${ansQ}/${totQ}${liveScoreBadge}`}</span>
+                    <span class="text-indigo-700 shrink-0">${pct}%</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-0.5">
                     <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
@@ -6617,7 +7271,7 @@
                   <span class="px-1.5 py-0.5 rounded-full font-mono text-[10px] font-black ${(stu.violations || 0) > 0 ? 'bg-[#F3E9DB] text-rose-700' : 'bg-slate-100 text-slate-500'}">${stu.violations || 0}/${stuThreshold}</span>
                   ${(stu.unlockCount || 0) > 0 ? `<div class="text-[9px] text-amber-700 font-extrabold mt-0.5">+${stu.unlockCount} mở khóa</div>` : ''}
                 </td>
-                <td class="px-2.5 py-2.5 text-center font-mono font-extrabold text-brand-700">${stu.score10 !== null && stu.score10 !== undefined ? Number(stu.score10).toFixed(2) : '---'}</td>
+                <td class="px-2.5 py-2.5 text-center font-mono font-extrabold text-brand-700">${finalScoreVal}</td>
                 <td class="px-2.5 py-2.5 text-right">
                   <div class="inline-flex items-center gap-1">
                     <button type="button" onclick="openLiveStudentDetailModal('${escapeHTML(stu.studentId)}', '${stu._slot}')" class="px-2 py-1 rounded-lg bg-[#F3F7F4] hover:bg-[#DCE9DF] text-indigo-700 font-bold text-[10px]" title="Xem chi tiết bài làm">
@@ -6633,9 +7287,12 @@
                     }
                   </div>
                 </td>
-              </tr>
-            `;
-          }).join('');
+              `;
+            }
+            if (tbody.children[i] !== tr) {
+              tbody.appendChild(tr);
+            }
+          });
         }
       }
 
@@ -6662,12 +7319,14 @@
               <p class="text-[11px]">Mọi cảnh báo gian lận ở tất cả các mã đề sẽ gộp về đây kèm nhãn mã đề tương ứng.</p>
             </div>`;
         } else {
-          feedEl.innerHTML = mergedCheatReports.slice(0, 60).map(rep => {
+          const dualNowMs = Date.now();
+          feedEl.innerHTML = mergedCheatReports.slice(0, 80).map(rep => {
             const roomObj = ds.rooms[rep.slot];
             const stuObj = roomObj && roomObj.roster && roomObj.roster[rep.studentId];
             const stillLocked = stuObj && stuObj.status === 'LOCKED_CHEAT';
+            const isFresh = rep.receivedAt && (dualNowMs - rep.receivedAt) < 6000;
             return `
-              <div class="p-2.5 rounded-xl border ${rep.locked ? 'bg-[#F3E9DB]/85 border-rose-300' : 'bg-white border-rose-200'} shadow-sm space-y-1">
+              <div class="p-2.5 rounded-xl border ${rep.locked ? 'bg-[#F3E9DB]/85 border-rose-300' : 'bg-white border-rose-200'} ${isFresh ? 'cheat-card-fresh ring-2 ring-rose-500/70' : ''} shadow-sm space-y-1">
                 <div class="flex items-center justify-between gap-1.5">
                   <div class="font-extrabold text-[11px] text-slate-900 truncate flex items-center gap-1.5">
                     <span class="truncate">${escapeHTML(rep.studentName)}</span>
@@ -6929,6 +7588,217 @@
     function writeSessionArchive(list) {
       safeSetStorage(STORAGE_ARCHIVE_KEY, JSON.stringify(list || []));
       updateStatsNavBadge();
+      if (typeof updateStatsStorageMeter === 'function') updateStatsStorageMeter();
+    }
+
+    function computeLocalStorageStats() {
+      const quotaBytes = 5 * 1024 * 1024; // 5 MB standard browser quota
+      let totalBytes = 0;
+      let archiveBytes = 0;
+      let libraryBytes = 0;
+      let tempBytes = 0;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          const v = localStorage.getItem(k) || '';
+          const bytes = (k.length + v.length) * 2;
+          totalBytes += bytes;
+          if (k === STORAGE_ARCHIVE_KEY) {
+            archiveBytes += bytes;
+          } else if (k === STORAGE_LIBRARY_KEY || k === STORAGE_CONFIG_KEY) {
+            libraryBytes += bytes;
+          } else if (
+            k.startsWith(STORAGE_STUDENT_LOBBY_PREFIX) ||
+            k.startsWith('EDUSHIELD_DRAFT_') ||
+            k.startsWith('EDUSHIELD_PENDING_') ||
+            k.startsWith('EDUSHIELD_ROOM_') ||
+            k === STORAGE_ACTIVE_TEACHER_SESSION_KEY ||
+            k === STORAGE_ACTIVE_DUAL_SESSION_KEY
+          ) {
+            tempBytes += bytes;
+          }
+        }
+      } catch (e) {}
+      const pct = Math.min(100, (totalBytes / quotaBytes) * 100);
+      return { totalBytes, quotaBytes, pct, archiveBytes, libraryBytes, tempBytes };
+    }
+
+    function formatStorageBytes(bytes) {
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${Math.max(0, Math.round(bytes / 1024))} KB`;
+    }
+
+    function updateStatsStorageMeter() {
+      const barEl = document.getElementById('stats-storage-bar');
+      const pctEl = document.getElementById('stats-storage-pct');
+      const sizeEl = document.getElementById('stats-storage-size');
+      const breakEl = document.getElementById('stats-storage-breakdown');
+      const warnEl = document.getElementById('stats-storage-warning');
+      if (!barEl || !pctEl || !sizeEl) return;
+
+      const st = computeLocalStorageStats();
+      const pctStr = `${st.pct.toFixed(1)}%`;
+      pctEl.textContent = pctStr;
+      sizeEl.textContent = `${(st.totalBytes / (1024 * 1024)).toFixed(2)} MB / 5.00 MB`;
+      if (breakEl) {
+        breakEl.textContent = `Thống kê: ${formatStorageBytes(st.archiveBytes)} • Đề thi: ${formatStorageBytes(st.libraryBytes)} • Tạm: ${formatStorageBytes(st.tempBytes)}`;
+      }
+      barEl.style.width = `${Math.max(1.5, Math.min(100, st.pct))}%`;
+
+      if (st.pct >= 85) {
+        barEl.className = 'h-full rounded-full bg-rose-600 transition-all duration-300';
+        pctEl.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-mono text-[11px] font-black animate-pulse';
+        if (warnEl) {
+          warnEl.className = 'text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-1.5';
+          warnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-600"></i> <span>Cảnh báo: Bộ nhớ trình duyệt sắp đầy (&ge;85%)! Hãy xuất Excel/JSON lưu trữ và bấm <strong>Dọn dẹp ca thi cũ</strong> ngay để tránh lỗi mất dữ liệu khi lưu ca thi mới.</span>';
+          warnEl.classList.remove('hidden');
+        }
+      } else if (st.pct >= 60) {
+        barEl.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+        pctEl.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-mono text-[11px] font-black';
+        if (warnEl) {
+          warnEl.className = 'text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-1.5';
+          warnEl.innerHTML = '<i class="fa-solid fa-circle-info text-amber-600"></i> <span>Dung lượng lưu trữ đã vượt mức 60%. Bạn nên xuất báo cáo và dọn bớt các ca thi cũ để hệ thống vận hành mượt mà.</span>';
+          warnEl.classList.remove('hidden');
+        }
+      } else {
+        barEl.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+        pctEl.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[11px] font-black';
+        if (warnEl) warnEl.classList.add('hidden');
+      }
+    }
+
+    function toggleStatsCleanupMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const menu = document.getElementById('stats-cleanup-menu');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('stats-cleanup-dropdown-wrap');
+      const menu = document.getElementById('stats-cleanup-menu');
+      if (menu && !menu.classList.contains('hidden') && wrap && !wrap.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function parseViTimestampMs(str) {
+      const s = String(str || '').trim();
+      if (!s) return 0;
+      const dMatch = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (!dMatch) {
+        const parsed = Date.parse(s);
+        return Number.isNaN(parsed) ? 0 : parsed;
+      }
+      const day = Number(dMatch[1]);
+      const month = Number(dMatch[2]) - 1;
+      const year = Number(dMatch[3]);
+      const tMatch = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      const hr = tMatch ? Number(tMatch[1]) : 0;
+      const min = tMatch ? Number(tMatch[2]) : 0;
+      const sec = (tMatch && tMatch[3]) ? Number(tMatch[3]) : 0;
+      return new Date(year, month, day, hr, min, sec).getTime();
+    }
+
+    function purgeStaleTempStorageKeys() {
+      let removed = 0;
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k) keys.push(k);
+        }
+        keys.forEach(k => {
+          if (
+            k.startsWith(STORAGE_STUDENT_LOBBY_PREFIX) ||
+            k.startsWith('EDUSHIELD_DRAFT_') ||
+            k.startsWith('EDUSHIELD_PENDING_') ||
+            k.startsWith('EDUSHIELD_ROOM_')
+          ) {
+            localStorage.removeItem(k);
+            removed++;
+          }
+        });
+      } catch (e) {}
+      return removed;
+    }
+
+    function cleanupOldArchiveSessions(mode) {
+      const menu = document.getElementById('stats-cleanup-menu');
+      if (menu) menu.classList.add('hidden');
+
+      if (mode === 'TEMP_ONLY') {
+        const count = purgeStaleTempStorageKeys();
+        updateStatsStorageMeter();
+        showToast(count > 0 ? `Đã dọn sạch ${count} khóa dữ liệu nháp & phòng chờ tạm!` : 'Không có dữ liệu tạm dư thừa cần dọn.', 'success');
+        return;
+      }
+
+      const archive = readSessionArchive();
+      const grouped = buildGroupedArchiveSessions(archive);
+      if (!grouped.length) {
+        showToast('Kho thống kê hiện đang trống.', 'info');
+        return;
+      }
+
+      const now = Date.now();
+      let groupsToRemove = [];
+      let title = 'Xác nhận dọn dẹp ca thi cũ';
+      let msg = '';
+
+      if (mode === 'OLDER_7D') {
+        const cutoff = now - 7 * 24 * 60 * 60 * 1000;
+        groupsToRemove = grouped.filter(g => {
+          const ts = parseViTimestampMs(g.updatedAt || g.createdAt);
+          return ts > 0 && ts < cutoff;
+        });
+        msg = `Hệ thống tìm thấy ${groupsToRemove.length} ca thi cũ hơn 7 ngày. Các ca này sẽ bị xóa vĩnh viễn để giải phóng dung lượng.`;
+      } else if (mode === 'OLDER_30D') {
+        const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+        groupsToRemove = grouped.filter(g => {
+          const ts = parseViTimestampMs(g.updatedAt || g.createdAt);
+          return ts > 0 && ts < cutoff;
+        });
+        msg = `Hệ thống tìm thấy ${groupsToRemove.length} ca thi cũ hơn 30 ngày. Các ca này sẽ bị xóa vĩnh viễn để giải phóng dung lượng.`;
+      } else if (mode === 'KEEP_10') {
+        if (grouped.length <= 10) {
+          showToast(`Hiện chỉ có ${grouped.length} ca thi (đã <= 10 ca gần nhất).`, 'info');
+          return;
+        }
+        groupsToRemove = grouped.slice(10);
+        msg = `Sẽ giữ lại 10 ca thi gần nhất và xóa vĩnh viễn ${groupsToRemove.length} ca thi cũ hơn.`;
+      } else if (mode === 'ALL') {
+        groupsToRemove = grouped.slice();
+        title = 'Xóa toàn bộ lịch sử ca thi?';
+        msg = `Tất cả ${groupsToRemove.length} ca thi đã lưu trong kho thống kê sẽ bị xóa vĩnh viễn khỏi trình duyệt.`;
+      }
+
+      if (!groupsToRemove.length) {
+        showToast('Không có ca thi nào khớp điều kiện dọn dẹp.', 'info');
+        return;
+      }
+
+      const idsToRemove = new Set();
+      groupsToRemove.forEach(g => g.sessionIds.forEach(id => idsToRemove.add(id)));
+
+      openConfirmModal({
+        title,
+        message: msg,
+        okText: `Xóa ${groupsToRemove.length} ca thi`,
+        cancelText: 'Hủy',
+        danger: true,
+        onConfirm: () => {
+          const nextList = readSessionArchive().filter(s => !idsToRemove.has(s.sessionId));
+          purgeStaleTempStorageKeys();
+          writeSessionArchive(nextList);
+          const nextGroups = buildGroupedArchiveSessions(nextList);
+          state.selectedArchiveSessionId = nextGroups.length ? nextGroups[0].primarySessionId : null;
+          state.selectedArchiveCodeFilter = 'ALL';
+          state.editingArchiveTitleSessionId = null;
+          renderStatisticsTab();
+          showToast(`Đã dọn dẹp ${groupsToRemove.length} ca thi cũ và giải phóng bộ nhớ!`, 'success');
+        }
+      });
     }
 
     function buildGroupedArchiveSessions(archive) {
@@ -7074,6 +7944,7 @@
     }
 
     function renderStatisticsTab() {
+      updateStatsStorageMeter();
       const archive = readSessionArchive();
       const groupedSessions = buildGroupedArchiveSessions(archive);
       const totalEl = document.getElementById('stats-session-total');
@@ -9829,7 +10700,7 @@
           name: state.student.name,
           className: state.student.className
         });
-      }, 1500);
+      }, 3500 + Math.floor(Math.random() * 1500));
     }
 
     function scheduleStudentReconnect(reasonText) {
@@ -9837,7 +10708,8 @@
       if (!ss.id || ss.roomStatus === 'ENDED') return;
       if (ss.reconnectTimer) return;
       const delays = [2000, 4000, 8000, 15000, 20000];
-      const delay = delays[Math.min(ss.reconnectAttempt, delays.length - 1)];
+      const baseDelay = delays[Math.min(ss.reconnectAttempt, delays.length - 1)];
+      const delay = baseDelay + Math.floor(Math.random() * 2000);
       ss.reconnectAttempt += 1;
       ss.connectionState = 'reconnecting';
       const sec = Math.round(delay / 1000);
@@ -9864,11 +10736,11 @@
         const isPeerOpen = Boolean(ss.conn && ss.conn.open);
         if (isPeerOpen) {
           flushPendingSubmissions(ss.id);
-          if (state.exam.active) sendStudentLiveProgressUpdate();
+          if (state.exam.active) sendStudentLiveProgressUpdate({ includeDetailedAnswers: true });
         } else if (navigator.onLine !== false && !ss.reconnectTimer) {
           scheduleStudentReconnect(`Syncing with Room #${ss.id}...`);
         }
-      }, 25000);
+      }, 25000 + Math.floor(Math.random() * 10000));
     }
 
     function attachStudentNetworkListeners() {
@@ -9955,6 +10827,8 @@
               );
               if (!ss.packageLoaded && !ss.lateEntryMode) requestExamPackageFromTeacher();
               flushPendingSubmissions(sessionId);
+              restorePendingViolationsFromStorage();
+              flushPendingViolationsImmediate();
               if (state.exam.active) {
                 sendStudentLiveProgressUpdate({ status: 'IN_EXAM' });
               } else if (ss.inLobby && state.student.name) {
@@ -10117,6 +10991,17 @@
       if (!msg || !msg.type) return;
       if (msg.targetStudentId && msg.targetStudentId !== ss.studentId) return;
 
+      if (msg.type === 'SUBMISSION_ACK') {
+        if (ss.id) safeRemoveStorage(`EDUSHIELD_PENDING_SUB_${ss.id}`);
+        updateStudentSyncBanner(`Submission confirmed by Teacher for Room #${ss.id}`, 'ok');
+        return;
+      }
+
+      if (msg.type === 'VIOLATION_ACK' && msg.eventId) {
+        ackPendingViolation(msg.eventId);
+        return;
+      }
+
       if (msg.type === 'EXAM_PACKAGE') {
         applyTeacherPackageToStudent(msg.payload, msg.roomStatus, msg.startedAt);
         return;
@@ -10132,8 +11017,8 @@
         if (ss.fetchRetryTimer) { clearInterval(ss.fetchRetryTimer); ss.fetchRetryTimer = null; }
         ss.inLobby = false;
         showStudentBlockedScreen(
-          'Exam Room Full (100/100 Students)',
-          msg.reason || 'This exam session has reached its maximum capacity of 100 students.',
+          'Exam Room Full (200/200 Students)',
+          msg.reason || 'This exam session has reached its maximum capacity of 200 students.',
           false
         );
         return;
@@ -10154,13 +11039,27 @@
         return;
       }
 
+      if (msg.type === 'ANSWER_REVEAL_PACKAGE') {
+        if (msg.answerRevealMap && applyAnswerRevealToExam(msg.answerRevealMap)) {
+          if (!state.exam.active && state.exam.lastResult) {
+            unlockResultDetailedReviewNow('');
+          }
+        }
+        return;
+      }
+
       if (msg.type === 'END_EXAM') {
         ss.roomStatus = 'ENDED';
+        if (msg.answerRevealMap) {
+          applyAnswerRevealToExam(msg.answerRevealMap);
+        }
         stopStudentLiveTimers();
         if (state.exam.active) {
           finishAndGradeExam(msg.reason || 'Teacher ended the exam session.', false);
+          requestAnswerRevealIfEligible();
         } else if (state.exam.lastResult) {
           unlockResultDetailedReviewNow('Teacher has ended the exam early — Detailed answers are now unlocked!');
+          requestAnswerRevealIfEligible();
         } else if (ss.inLobby) {
           ss.inLobby = false;
           safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${ss.id}`);
@@ -10442,6 +11341,7 @@
       prepareExamPaper();
       const durationMs = state.config.durationMinutes * 60 * 1000;
       state.exam.active = true;
+      state.exam.answerRevealReceived = false;
       state.exam.activeSectionIdx = 0;
       state.exam.lastRenderedSectionIdx = -1;
       state.exam.passageExpandedMobile = false;
@@ -10451,10 +11351,17 @@
       state.exam.violations = 0;
       state.exam.unlockCount = 0;
       state.exam.lockThreshold = state.config.maxViolations || 3;
+      state.exam.lastViolationAt = 0;
+      state.exam.lastFocusBurstAt = 0;
+      state.exam.lastViolationByCode = {};
+      state.exam.pendingViolations = [];
+      if (state.studentSession.studentId) safeRemoveStorage(`EDUSHIELD_PENDING_VIO_${state.studentSession.studentId}`);
       state.exam.logs = [];
       state.exam.startedTimestamp = startedTimestamp || Date.now();
       state.exam.examEndTimestamp = state.exam.startedTimestamp + durationMs;
       state.exam.timeLeftSec = Math.max(10, Math.floor((state.exam.examEndTimestamp - Date.now()) / 1000));
+      state.exam.baselineWidth = window.innerWidth;
+      state.exam.baselineHeight = window.innerHeight;
       state.exam.lastWindowWidth = window.innerWidth;
       state.exam.lastWindowHeight = window.innerHeight;
       state.exam.lastViewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
@@ -10493,6 +11400,7 @@
         state.exam.timeLeftSec = Math.max(30, Math.floor((state.exam.examEndTimestamp - Date.now()) / 1000));
       }
       state.exam.active = true;
+      state.exam.answerRevealReceived = false;
       addProctorLog('Exam unlocked & restored with all previous answers preserved.', 'info');
       saveExamDraft({ inProgress: true, lockedByCheat: false });
       enterExamWorkspace();
@@ -10500,8 +11408,17 @@
 
     function enterExamWorkspace() {
       state.exam.enteredWorkspaceAt = Date.now();
+      state.exam.baselineWidth = window.innerWidth;
+      state.exam.baselineHeight = window.innerHeight;
+      restorePendingViolationsFromStorage();
       showMainView('exam');
       requestExamFullscreen();
+      setTimeout(() => {
+        state.exam.baselineWidth = window.innerWidth;
+        state.exam.baselineHeight = window.innerHeight;
+        state.exam.lastWindowWidth = window.innerWidth;
+        state.exam.lastWindowHeight = window.innerHeight;
+      }, 900);
       document.getElementById('exam-header-title').textContent = state.config.title;
       document.getElementById('exam-header-student').textContent = `Candidate: ${state.student.name} • Class: ${state.student.className}`;
       updateViolationBadgeUI();
@@ -10555,7 +11472,7 @@
           sMax += pts;
           maxPoints += pts;
           const ans = state.exam.answers[q.globalIdx];
-          const ok = q.type === 'mcq' ? ans === q.correctIdx : checkEssayAnswer(ans, q.answerKey);
+          const ok = q.type === 'mcq' ? isMcqAnswerCorrect(q, ans) : isEssayAnswerCorrect(q, ans);
           if (ok) {
             sEarned += pts;
             earnedPoints += pts;
@@ -10563,7 +11480,7 @@
             correct += 1;
           }
           let essayHint = '';
-          if (q.type !== 'mcq' && !ok && typeof ans === 'string' && ans.trim()) {
+          if (q.type !== 'mcq' && !ok && typeof ans === 'string' && ans.trim() && q.answerKey) {
             essayHint = diagnoseEssayMismatch(ans, q.answerKey);
           }
           secItems.push({
@@ -10608,8 +11525,21 @@
 
     function sendStudentLiveProgressUpdate(extraFields) {
       if (!state.studentSession.id) return;
+      const extra = { ...(extraFields || {}) };
+      const includeDetails = Boolean(extra.includeDetailedAnswers);
+      delete extra.includeDetailedAnswers;
       const prog = buildStudentProgressSnapshot();
-      const liveGrade = computeCurrentExamGrading();
+      const fullGrade = computeCurrentExamGrading();
+      const liveGrade = includeDetails
+        ? fullGrade
+        : {
+            score10: fullGrade.score10,
+            earnedPoints: fullGrade.earnedPoints,
+            maxPoints: fullGrade.maxPoints,
+            correct: fullGrade.correct,
+            total: fullGrade.total,
+            sectionBreakdown: fullGrade.sectionBreakdown
+          };
       sendToTeacherChannel({
         type: 'STUDENT_UPDATE',
         name: state.student.name,
@@ -10624,8 +11554,8 @@
         currentSectionTitle: prog.currentSectionTitle,
         sectionProgress: prog.sectionProgress,
         liveGrade,
-        logs: state.exam.logs.slice(0, 40),
-        ...(extraFields || {})
+        logs: state.exam.logs.slice(0, 30),
+        ...extra
       });
     }
 
@@ -10635,7 +11565,7 @@
       state.exam.progressPingTimer = setTimeout(() => {
         state.exam.progressPingTimer = null;
         if (state.exam.active) sendStudentLiveProgressUpdate();
-      }, 900);
+      }, 1600 + Math.floor(Math.random() * 600));
     }
 
     function startExamCountdown() {
@@ -11035,6 +11965,8 @@
     }
 
     function isMobileKeyboardOrEssayActive() {
+      // Only exempt virtual keyboard behavior on genuine touch/mobile devices (closes desktop textarea blur loophole)
+      if (!isTouchOrMobileDevice()) return false;
       const active = document.activeElement;
       const isEssayFocused = Boolean(
         active && (
@@ -11043,10 +11975,10 @@
           active.tagName === 'INPUT'
         )
       );
-      const recentlyTouchedEssay = (Date.now() - (state.exam.lastEssayInteractAt || 0)) < 4500;
+      const recentlyTouchedEssay = (Date.now() - (state.exam.lastEssayInteractAt || 0)) < 3500;
       const vv = window.visualViewport;
       const virtualKbOpen = Boolean(
-        vv && isTouchOrMobileDevice() &&
+        vv &&
         Math.abs(vv.width - window.innerWidth) < 40 &&
         (window.innerHeight - vv.height) > 120
       );
@@ -11054,7 +11986,7 @@
     }
 
     function isInExamStartupGracePeriod() {
-      return (Date.now() - (state.exam.enteredWorkspaceAt || 0)) < 3500;
+      return (Date.now() - (state.exam.enteredWorkspaceAt || 0)) < 2200;
     }
 
     function attachEssayInputGuards() {
@@ -11076,13 +12008,20 @@
             e.stopPropagation();
           }
         });
+        ta.addEventListener('beforeinput', (e) => {
+          const it = (e && e.inputType) || '';
+          if (it === 'insertFromPaste' || it === 'insertFromDrop') {
+            e.preventDefault();
+            recordViolation('Attempted to PASTE or DROP text into Sentence Transformation answer.', 'COPY_PASTE');
+          }
+        });
         ta.addEventListener('paste', (e) => {
           e.preventDefault();
-          recordViolation('Attempted to PASTE text into Sentence Transformation answer.');
+          recordViolation('Attempted to PASTE text into Sentence Transformation answer.', 'COPY_PASTE');
         });
         ta.addEventListener('drop', (e) => {
           e.preventDefault();
-          recordViolation('Attempted to drag-and-drop text into essay box.');
+          recordViolation('Attempted to drag-and-drop text into essay box.', 'COPY_PASTE');
         });
         ta.addEventListener('compositionstart', () => {
           state.exam.isComposing = true;
@@ -11104,15 +12043,13 @@
           const cur = ta.value;
           const delta = cur.length - prev.length;
           const inputType = (e && e.inputType) || '';
-          const inserted = delta > 0 ? cur.slice(prev.length) : '';
-          const insertedSpaces = (inserted.match(/\s+/g) || []).length;
 
           const isExplicitPaste = inputType === 'insertFromPaste' || inputType === 'insertFromDrop';
-          const isSuspiciousBulk = delta > 25 && insertedSpaces >= 3 && inputType !== 'insertReplacementText';
+          const isSuspiciousBulk = delta >= 12 && inputType !== 'insertReplacementText';
 
           if (isExplicitPaste || isSuspiciousBulk) {
             ta.value = prev;
-            recordViolation('Blocked bulk text insertion (paste/auto-fill) in essay answer.');
+            recordViolation('Blocked bulk text insertion (paste/auto-fill) in essay answer.', 'COPY_PASTE');
             return;
           }
           state.exam.essayPrevValues[gIdx] = cur;
@@ -11125,8 +12062,20 @@
     }
 
     /* =====================================================================
-       K. ANTI-CHEAT SUPERVISION & FULLSCREEN (MOBILE KEYBOARD SAFE)
+       K. ANTI-CHEAT SUPERVISION — HIGH SENSITIVITY, ACCURATE & INSTANT SYNC
        ===================================================================== */
+    const VIOLATION_META = {
+      TAB_SWITCH:       { label: 'Chuyển tab / Ẩn màn hình', cooldownMs: 850 },
+      WINDOW_BLUR:      { label: 'Bong bóng chat / Rời cửa sổ', cooldownMs: 850 },
+      EXIT_FULLSCREEN:  { label: 'Thoát toàn màn hình', cooldownMs: 1000 },
+      SPLIT_SCREEN:     { label: 'Chia đôi / Thu nhỏ cửa sổ', cooldownMs: 1200 },
+      COPY_PASTE:       { label: 'Copy / Paste / Kéo thả', cooldownMs: 650 },
+      SHORTCUT_BLOCKED: { label: 'Phím tắt cấm / Chụp màn hình', cooldownMs: 650 },
+      DEVTOOLS:         { label: 'Mở DevTools / Kiểm tra trang', cooldownMs: 1800 },
+      RIGHT_CLICK:      { label: 'Chuột phải trong khi thi', cooldownMs: 750 },
+      OTHER:            { label: 'Vi phạm quy chế khác', cooldownMs: 850 }
+    };
+
     function addProctorLog(message, level) {
       state.exam.logs.unshift({
         time: getTimeString(),
@@ -11152,39 +12101,125 @@
       }
     }
 
-    function recordViolation(reason) {
+    function restorePendingViolationsFromStorage() {
+      if (!state.studentSession.studentId) return;
+      const raw = safeGetStorage(`EDUSHIELD_PENDING_VIO_${state.studentSession.studentId}`);
+      if (!raw) return;
+      try {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          if (!Array.isArray(state.exam.pendingViolations)) state.exam.pendingViolations = [];
+          list.forEach(evt => {
+            if (evt && evt.eventId && !state.exam.pendingViolations.some(x => x.eventId === evt.eventId)) {
+              state.exam.pendingViolations.push(evt);
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function enqueuePendingViolation(evt) {
+      if (!Array.isArray(state.exam.pendingViolations)) state.exam.pendingViolations = [];
+      if (!state.exam.pendingViolations.some(x => x.eventId === evt.eventId)) {
+        state.exam.pendingViolations.push(evt);
+      }
+      if (state.studentSession.studentId) {
+        safeSetStorage(`EDUSHIELD_PENDING_VIO_${state.studentSession.studentId}`, JSON.stringify(state.exam.pendingViolations));
+      }
+    }
+
+    function ackPendingViolation(eventId) {
+      if (!Array.isArray(state.exam.pendingViolations)) return;
+      state.exam.pendingViolations = state.exam.pendingViolations.filter(x => x.eventId !== eventId);
+      if (state.studentSession.studentId) {
+        if (state.exam.pendingViolations.length) {
+          safeSetStorage(`EDUSHIELD_PENDING_VIO_${state.studentSession.studentId}`, JSON.stringify(state.exam.pendingViolations));
+        } else {
+          safeRemoveStorage(`EDUSHIELD_PENDING_VIO_${state.studentSession.studentId}`);
+        }
+      }
+    }
+
+    function flushPendingViolationsImmediate() {
+      if (!state.studentSession.id) return;
+      if (!Array.isArray(state.exam.pendingViolations) || !state.exam.pendingViolations.length) return;
+      const prog = typeof buildStudentProgressSnapshot === 'function'
+        ? buildStudentProgressSnapshot()
+        : { answeredCount: 0, totalQuestions: 0, currentSectionIdx: 0, currentSectionTitle: '', sectionProgress: [] };
+      state.exam.pendingViolations.forEach(evt => {
+        sendToTeacherChannel({
+          type: 'VIOLATION_ALERT',
+          name: state.student.name,
+          className: state.student.className,
+          status: evt.locked ? 'LOCKED_CHEAT' : 'IN_EXAM',
+          violations: Math.max(state.exam.violations || 0, evt.count || 0),
+          unlockCount: state.exam.unlockCount || 0,
+          lockThreshold: state.exam.lockThreshold || state.config.maxViolations,
+          answeredCount: prog.answeredCount,
+          totalQuestions: prog.totalQuestions,
+          currentSectionIdx: prog.currentSectionIdx,
+          currentSectionTitle: prog.currentSectionTitle,
+          sectionProgress: prog.sectionProgress,
+          logs: (state.exam.logs || []).slice(0, 30),
+          newViolationEvent: evt
+        });
+      });
+    }
+
+    function recordViolation(reason, code = 'OTHER', extra = {}) {
       if (!state.exam.active) return;
       const now = Date.now();
-      if (now - (state.exam.lastViolationAt || 0) < 1500) return;
-      state.exam.lastViolationAt = now;
-      state.exam.violations += 1;
-      const threshold = state.exam.lockThreshold || (state.config.maxViolations || 3);
-      addProctorLog(`VIOLATION ${state.exam.violations}/${threshold}: ${reason}`, 'error');
-      updateViolationBadgeUI();
-      saveExamDraft({ inProgress: true, lockedByCheat: false });
+      const meta = VIOLATION_META[code] || VIOLATION_META.OTHER;
+      const focusBurstCodes = ['TAB_SWITCH', 'WINDOW_BLUR', 'EXIT_FULLSCREEN'];
 
-      if (state.studentSession.id) {
-        const isLockedNow = state.exam.violations >= threshold;
-        sendStudentLiveProgressUpdate({
-          status: isLockedNow ? 'LOCKED_CHEAT' : 'IN_EXAM',
-          newViolationEvent: {
-            eventId: `VIO_${state.studentSession.studentId}_${now}_${state.exam.violations}`,
-            time: getTimeString(),
-            reason,
-            count: state.exam.violations,
-            maxViolations: threshold,
-            unlockCount: state.exam.unlockCount || 0,
-            locked: isLockedNow
-          }
-        });
+      if (!state.exam.lastViolationByCode) state.exam.lastViolationByCode = {};
+      if (now - (state.exam.lastViolationByCode[code] || 0) < meta.cooldownMs) return;
+
+      // Merge simultaneous focus-loss burst (e.g., Alt+Tab firing fullscreenchange + blur + visibilitychange) into 1 accurate violation
+      if (focusBurstCodes.includes(code) && now - (state.exam.lastFocusBurstAt || 0) < 950) {
+        return;
       }
 
-      if (state.exam.violations >= threshold) {
+      state.exam.lastViolationByCode[code] = now;
+      state.exam.lastViolationAt = now;
+      if (focusBurstCodes.includes(code)) state.exam.lastFocusBurstAt = now;
+
+      state.exam.violations += 1;
+      const threshold = state.exam.lockThreshold || (state.config.maxViolations || 3);
+      const isLockedNow = state.exam.violations >= threshold;
+      const detailReason = extra && extra.awayMs
+        ? `${reason} (rời ${(extra.awayMs / 1000).toFixed(1)}s)`
+        : reason;
+
+      addProctorLog(`VIOLATION ${state.exam.violations}/${threshold} [${code}]: ${detailReason}`, 'error');
+      updateViolationBadgeUI();
+      saveExamDraft({ inProgress: true, lockedByCheat: isLockedNow });
+
+      if (state.studentSession.id) {
+        const evt = {
+          eventId: `VIO_${state.studentSession.studentId}_${now}_${state.exam.violations}`,
+          code,
+          category: meta.label,
+          time: getTimeString(),
+          timestamp: now,
+          reason: detailReason,
+          awayMs: (extra && extra.awayMs) || 0,
+          count: state.exam.violations,
+          maxViolations: threshold,
+          unlockCount: state.exam.unlockCount || 0,
+          locked: isLockedNow
+        };
+        enqueuePendingViolation(evt);
+        // Priority instant alert packet + ACK/retry guarantee
+        flushPendingViolationsImmediate();
+      }
+
+      if (isLockedNow) {
         document.getElementById('violation-modal').classList.add('hidden');
         finishAndGradeExam(`Auto-locked: Reached anti-cheat violation threshold (${state.exam.violations}/${threshold}).`, true);
       } else {
         document.getElementById('violation-modal-counter').textContent = `Violation ${state.exam.violations} / ${threshold}`;
-        document.getElementById('violation-modal-reason').textContent = reason;
+        document.getElementById('violation-modal-reason').textContent = detailReason;
         document.getElementById('violation-modal').classList.remove('hidden');
       }
     }
@@ -11195,80 +12230,148 @@
     }
 
     function attachGlobalAntiCheatListeners() {
+      let hiddenAt = 0;
+      let blurAt = 0;
+      let hiddenTimer = null;
+      let blurTimer = null;
+
+      const captureBaseline = () => {
+        state.exam.baselineWidth = window.innerWidth;
+        state.exam.baselineHeight = window.innerHeight;
+        state.exam.lastWindowWidth = window.innerWidth;
+        state.exam.lastWindowHeight = window.innerHeight;
+        if (window.visualViewport) {
+          state.exam.lastViewportWidth = window.visualViewport.width;
+          state.exam.lastViewportHeight = window.visualViewport.height;
+        }
+      };
+
+      // 1. Tab switch / minimize / app switch (150ms trigger + catches quick 120ms-600ms peeks on return)
       document.addEventListener('visibilitychange', () => {
-        if (isPageUnloading || !state.exam.active || !document.hidden || isInExamStartupGracePeriod()) return;
-        setTimeout(() => {
-          if (!isPageUnloading && state.exam.active && document.hidden) {
-            recordViolation('Switched browser tab or minimized the examination window.');
+        if (isPageUnloading || !state.exam.active || isInExamStartupGracePeriod()) return;
+        if (document.hidden) {
+          hiddenAt = Date.now();
+          clearTimeout(hiddenTimer);
+          hiddenTimer = setTimeout(() => {
+            if (!isPageUnloading && state.exam.active && document.hidden) {
+              recordViolation('Switched browser tab or minimized the examination window.', 'TAB_SWITCH');
+            }
+          }, 150);
+        } else {
+          clearTimeout(hiddenTimer);
+          if (hiddenAt > 0) {
+            const awayMs = Date.now() - hiddenAt;
+            hiddenAt = 0;
+            if (awayMs >= 120 && (Date.now() - (state.exam.lastFocusBurstAt || 0)) >= 950) {
+              recordViolation('Briefly switched browser tab or left the exam screen.', 'TAB_SWITCH', { awayMs });
+            }
           }
-        }, 600);
+          // Flush any queued violation packets immediately when returning from a suspended tab/app
+          setTimeout(flushPendingViolationsImmediate, 60);
+        }
       });
 
+      // 2. Window lost focus (Messenger/Zalo chat bubbles, floating apps, notifications) — 280ms desktop / 450ms mobile
       window.addEventListener('blur', () => {
         if (isPageUnloading || !state.exam.active || isInExamStartupGracePeriod()) return;
-        setTimeout(() => {
+        blurAt = Date.now();
+        clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => {
           if (isPageUnloading || !state.exam.active) return;
           if (document.hasFocus()) return;
           if (isMobileKeyboardOrEssayActive() && !document.hidden) return;
-          recordViolation('Window lost focus (possible chat bubble, Messenger/Zalo mini-chat, or external app).');
-        }, 1200);
+          recordViolation('Window lost focus (chat bubble, Messenger/Zalo mini-chat, or external app).', 'WINDOW_BLUR');
+        }, isTouchOrMobileDevice() ? 450 : 280);
       });
 
+      window.addEventListener('focus', () => {
+        clearTimeout(blurTimer);
+        if (blurAt > 0 && state.exam.active && !isInExamStartupGracePeriod()) {
+          const awayMs = Date.now() - blurAt;
+          blurAt = 0;
+          if (!isTouchOrMobileDevice() && awayMs >= 260 && (Date.now() - (state.exam.lastFocusBurstAt || 0)) >= 950) {
+            recordViolation('Briefly focused an external window or overlay app.', 'WINDOW_BLUR', { awayMs });
+          }
+        } else {
+          blurAt = 0;
+        }
+        if (state.exam.active) setTimeout(flushPendingViolationsImmediate, 60);
+      });
+
+      // 3. Exited fullscreen (Desktop)
       document.addEventListener('fullscreenchange', () => {
         if (isPageUnloading || !state.exam.active || document.fullscreenElement || isInExamStartupGracePeriod()) return;
-        if (isMobileKeyboardOrEssayActive() || isTouchOrMobileDevice()) {
-          return;
-        }
-        recordViolation('Exited fullscreen mode during active examination.');
+        if (isMobileKeyboardOrEssayActive() || isTouchOrMobileDevice()) return;
+        setTimeout(() => {
+          if (!isPageUnloading && state.exam.active && !document.fullscreenElement) {
+            recordViolation('Exited fullscreen mode during active examination.', 'EXIT_FULLSCREEN');
+          }
+        }, 120);
       });
 
-      window.addEventListener('resize', () => {
+      // 4. Split-screen / floating window detection (compared to baseline so gradual shrinking cannot bypass)
+      const checkSplitScreenOrResize = () => {
         if (!state.exam.active || isInExamStartupGracePeriod()) {
-          state.exam.lastWindowWidth = window.innerWidth;
-          state.exam.lastWindowHeight = window.innerHeight;
+          captureBaseline();
           return;
         }
-        const prevW = state.exam.lastWindowWidth || window.innerWidth;
-        const prevH = state.exam.lastWindowHeight || window.innerHeight;
+        const baseW = state.exam.baselineWidth || window.innerWidth;
+        const baseH = state.exam.baselineHeight || window.innerHeight;
         const curW = window.innerWidth;
         const curH = window.innerHeight;
-        const dw = Math.abs(curW - prevW);
 
-        if (isMobileKeyboardOrEssayActive() || dw < 100) {
-          state.exam.lastWindowHeight = curH;
-          return;
-        }
-        const isOrientationSwap = Math.abs(curW - prevH) < 120 && Math.abs(curH - prevW) < 120;
+        const isOrientationSwap = Math.abs(curW - baseH) < 120 && Math.abs(curH - baseW) < 120;
         if (isOrientationSwap) {
-          state.exam.lastWindowWidth = curW;
-          state.exam.lastWindowHeight = curH;
+          captureBaseline();
           return;
         }
-        const widthRatio = window.screen && window.screen.availWidth ? (curW / window.screen.availWidth) : 1;
+
+        const widthRatio = curW / Math.max(baseW, 1);
+        const heightRatio = curH / Math.max(baseH, 1);
+        const screenWidthRatio = window.screen && window.screen.availWidth ? (curW / window.screen.availWidth) : 1;
+
         state.exam.lastWindowWidth = curW;
         state.exam.lastWindowHeight = curH;
-        if (curW < prevW - 180 && widthRatio < 0.78) {
-          recordViolation('Split-screen or resized floating window detected.');
-        }
-      });
 
+        if (!isMobileKeyboardOrEssayActive()) {
+          if ((widthRatio < 0.84 && screenWidthRatio < 0.84) || (!isTouchOrMobileDevice() && heightRatio < 0.74)) {
+            recordViolation('Split-screen or resized floating window detected.', 'SPLIT_SCREEN');
+          }
+        } else if (widthRatio < 0.78) {
+          recordViolation('Split-screen mode detected while typing on mobile.', 'SPLIT_SCREEN');
+        }
+      };
+
+      window.addEventListener('resize', checkSplitScreenOrResize);
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
           if (!state.exam.active || isInExamStartupGracePeriod()) return;
           const curVW = window.visualViewport.width;
-          const prevVW = state.exam.lastViewportWidth || curVW;
-          const dw = Math.abs(curVW - prevVW);
-          if (isMobileKeyboardOrEssayActive() || dw < 140) {
-            state.exam.lastViewportHeight = window.visualViewport.height;
-            return;
-          }
+          const baseW = state.exam.baselineWidth || curVW;
           state.exam.lastViewportWidth = curVW;
-          if (curVW < prevVW - 180) {
-            recordViolation('Viewport split-screen or floating mini-chat overlay detected.');
+          state.exam.lastViewportHeight = window.visualViewport.height;
+          if (curVW < baseW * 0.80 && Math.abs(curVW - (state.exam.baselineHeight || 0)) >= 120) {
+            recordViolation('Viewport split-screen or floating mini-chat overlay detected.', 'SPLIT_SCREEN');
           }
         });
       }
 
+      // 5. Periodic watchdog (1.5s): DevTools detection (desktop) + zero-loss retry flush of un-ACKed violations
+      setInterval(() => {
+        if (isPageUnloading) return;
+        if (state.exam.active && !isTouchOrMobileDevice() && !isInExamStartupGracePeriod()) {
+          const widthGap = (window.outerWidth || 0) - (window.innerWidth || 0);
+          const heightGap = (window.outerHeight || 0) - (window.innerHeight || 0);
+          if (widthGap > 175 || heightGap > 175) {
+            recordViolation('Browser Developer Tools (DevTools) panel detected.', 'DEVTOOLS');
+          }
+        }
+        if (state.studentSession.id && Array.isArray(state.exam.pendingViolations) && state.exam.pendingViolations.length) {
+          flushPendingViolationsImmediate();
+        }
+      }, 1500);
+
+      // 6. Right-click, Copy / Cut / Paste, PrintScreen & Restricted Shortcuts
       document.addEventListener('contextmenu', (e) => {
         if (!state.exam.active) return;
         if (e.target && e.target.closest && e.target.closest('textarea.exam-essay-input') && isTouchOrMobileDevice()) {
@@ -11276,14 +12379,22 @@
         }
         e.preventDefault();
         if (!isTouchOrMobileDevice()) {
-          recordViolation('Right-click context menu is disabled during examination.');
+          recordViolation('Right-click context menu is disabled during examination.', 'RIGHT_CLICK');
         }
       });
 
-      document.addEventListener('copy', (e) => {
-        if (state.exam.active) {
+      ['copy', 'cut', 'paste'].forEach(evtName => {
+        document.addEventListener(evtName, (e) => {
+          if (!state.exam.active) return;
           e.preventDefault();
-          recordViolation('Copying exam content is strictly prohibited.');
+          recordViolation(`${evtName.toUpperCase()} exam content is strictly prohibited.`, 'COPY_PASTE');
+        });
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if (!state.exam.active) return;
+        if (e.key === 'PrintScreen') {
+          recordViolation('Screenshot attempt (PrintScreen) detected.', 'SHORTCUT_BLOCKED');
         }
       });
 
@@ -11291,16 +12402,26 @@
         if (!state.exam.active) return;
         const key = (e.key || '').toLowerCase();
         const ctrl = e.ctrlKey || e.metaKey;
+
+        if (e.key === 'PrintScreen') {
+          e.preventDefault();
+          recordViolation('Screenshot attempt (PrintScreen) blocked.', 'SHORTCUT_BLOCKED');
+          return;
+        }
         if (
           e.key === 'F12' ||
-          (ctrl && ['c', 'v', 'x', 'u', 's', 'p', 'a'].includes(key)) ||
-          (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(key))
+          (ctrl && e.shiftKey && ['i', 'j', 'c', 's'].includes(key))
         ) {
+          e.preventDefault();
+          recordViolation(`DevTools / Screen capture shortcut blocked (${e.key}).`, 'DEVTOOLS');
+          return;
+        }
+        if (ctrl && ['c', 'v', 'x', 'u', 's', 'p', 'a', 't', 'n', 'w'].includes(key)) {
           if (ctrl && key === 'a' && document.activeElement && document.activeElement.classList.contains('exam-essay-input')) {
             return;
           }
           e.preventDefault();
-          recordViolation(`Restricted keyboard shortcut blocked (${ctrl ? 'Ctrl+' : ''}${e.key}).`);
+          recordViolation(`Restricted keyboard shortcut blocked (${ctrl ? 'Ctrl+' : ''}${e.key}).`, 'SHORTCUT_BLOCKED');
         }
       });
     }
@@ -11439,7 +12560,7 @@
           currentSectionIdx: prog.currentSectionIdx,
           currentSectionTitle: prog.currentSectionTitle,
           sectionProgress: prog.sectionProgress,
-          liveGrade: graded,
+          liveGrade: { score10, earnedPoints, maxPoints, correct, total, sectionBreakdown },
           score10,
           earnedPoints,
           maxPoints,
@@ -11452,15 +12573,16 @@
           detailedAnswers,
           logs: logsSnapshot
         };
-        const isLiveConnected = Boolean(
-          (state.studentSession.conn && state.studentSession.conn.open) ||
-          state.isTeacherPreviewingStudent ||
-          state.teacherSession.id === state.studentSession.id ||
-          (state.dualSession && getParallelSlotKeys().some(k => state.dualSession.rooms[k] && state.dualSession.rooms[k].id === state.studentSession.id))
-        );
-        if (!isLiveConnected) queuePendingSubmission(state.studentSession.id, syncPayload);
+        if (!isCheatedLock) {
+          queuePendingSubmission(state.studentSession.id, syncPayload);
+        }
         sendToTeacherChannel(syncPayload);
-        setTimeout(() => sendToTeacherChannel(syncPayload), 700);
+        const subSid = state.studentSession.id;
+        setTimeout(() => {
+          if (isCheatedLock || safeGetStorage(`EDUSHIELD_PENDING_SUB_${subSid}`)) {
+            sendToTeacherChannel(syncPayload);
+          }
+        }, 900 + Math.floor(Math.random() * 1400));
       } else {
         savePracticeResultToArchive({
           studentId: 'PRAC_' + generateId(6),
@@ -11551,6 +12673,16 @@
       if (state.studentSession.roomStatus === 'ENDED') {
         document.getElementById('res-unlock-box').classList.add('hidden');
       }
+      if (state.studentSession.id && !state.exam.answerRevealReceived) {
+        requestAnswerRevealIfEligible();
+        [1500, 3500, 6500].forEach(delay => {
+          setTimeout(() => {
+            if (!state.exam.answerRevealReceived && state.exam.lastResult) {
+              requestAnswerRevealIfEligible();
+            }
+          }, delay);
+        });
+      }
       renderDetailedReviewList();
       if (wasLocked && toastMsg) {
         showToast(toastMsg, 'success');
@@ -11621,18 +12753,23 @@
         let essayHint = '';
 
         if (q.type === 'mcq') {
-          isRight = ans === q.correctIdx;
+          isRight = isMcqAnswerCorrect(q, ans);
           if (ans !== undefined && ans !== null && q.options[ans] !== undefined) {
             studentAnsText = `${String.fromCharCode(65 + ans)}. ${escapeHTML(q.options[ans])}`;
           }
-          correctAnsText = `${String.fromCharCode(65 + q.correctIdx)}. ${escapeHTML(q.options[q.correctIdx] || '')}`;
+          const resolvedIdx = resolveMcqCorrectIdx(q);
+          correctAnsText = resolvedIdx >= 0
+            ? `${String.fromCharCode(65 + resolvedIdx)}. ${escapeHTML(q.options[resolvedIdx] || '')}`
+            : '<span class="italic text-slate-500">Secured via SHA-256</span>';
         } else {
-          isRight = checkEssayAnswer(ans, q.answerKey);
+          isRight = isEssayAnswerCorrect(q, ans);
           if (typeof ans === 'string' && ans.trim()) {
             studentAnsText = escapeHTML(ans.trim());
-            if (!isRight) essayHint = diagnoseEssayMismatch(ans, q.answerKey);
+            if (!isRight && q.answerKey) essayHint = diagnoseEssayMismatch(ans, q.answerKey);
           }
-          correctAnsText = escapeHTML((q.answerKey || '').split('|').join('  OR  '));
+          correctAnsText = q.answerKey
+            ? escapeHTML(String(q.answerKey).split('|').join('  OR  '))
+            : '<span class="italic text-slate-500">Secured via SHA-256 (Contact teacher for full answer key)</span>';
         }
 
         const promptHtml = q.type === 'essay'
@@ -11664,6 +12801,23 @@
     /* =====================================================================
        L2. PERSIST & RESTORE LIVE EXAM SESSION ON F5 / REFRESH
        ===================================================================== */
+    function compactRosterForLivePersist(roster) {
+      const out = {};
+      Object.keys(roster || {}).forEach(sid => {
+        const s = roster[sid];
+        if (!s) return;
+        const copy = { ...s };
+        if (copy.liveGrade && copy.liveGrade.detailedAnswers) {
+          copy.liveGrade = { ...copy.liveGrade, detailedAnswers: [] };
+        }
+        if (copy.status !== 'SUBMITTED') {
+          delete copy.detailedAnswers;
+        }
+        out[sid] = copy;
+      });
+      return out;
+    }
+
     function persistActiveTeacherSession() {
       const ts = state.teacherSession;
       if (!ts || !ts.id || ts.status === 'IDLE' || ts.status === 'ENDED') {
@@ -11680,7 +12834,7 @@
         unlockPins: ts.unlockPins || [],
         usedUnlockPins: ts.usedUnlockPins || [],
         cheatReports: ts.cheatReports || [],
-        roster: ts.roster || {},
+        roster: compactRosterForLivePersist(ts.roster),
         configSnapshot: deepClone(state.config),
         savedAt: Date.now()
       };
@@ -11719,7 +12873,7 @@
           createdAt: r.createdAt,
           startedAt: r.startedAt,
           cheatReports: r.cheatReports || [],
-          roster: r.roster || {}
+          roster: compactRosterForLivePersist(r.roster)
         };
       });
       const snapshot = {
@@ -11764,14 +12918,29 @@
           ts.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
           ts.peer.on('open', () => {
             if (peerStatusEl) {
-              peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã khôi phục (tối đa 100 HS)';
+              peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã khôi phục (tối đa 200 HS)';
             }
           });
           ts.peer.on('connection', (conn) => {
+            let boundStudentId = null;
             conn.on('data', (data) => {
-              if (data && data.studentId) ts.conns[data.studentId] = conn;
+              if (data && data.studentId) {
+                boundStudentId = data.studentId;
+                const oldConn = ts.conns[boundStudentId];
+                if (oldConn && oldConn !== conn && !oldConn.open) {
+                  try { oldConn.close(); } catch (e) {}
+                }
+                ts.conns[boundStudentId] = conn;
+              }
               handleTeacherIncomingMessage(data, conn);
             });
+            const cleanupConn = () => {
+              if (boundStudentId && ts.conns[boundStudentId] === conn) {
+                delete ts.conns[boundStudentId];
+              }
+            };
+            conn.on('close', cleanupConn);
+            conn.on('error', cleanupConn);
           });
           ts.peer.on('error', (err) => {
             if (err && err.type === 'unavailable-id' && retryCount < 6) {
@@ -11799,12 +12968,18 @@
           ts.clockInterval = null;
           ts.status = 'ENDED';
           clearPersistedTeacherSession();
+          const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
             startedAt: ts.startedAt,
-            targetClass: ts.targetClass
+            targetClass: ts.targetClass,
+            answerRevealMap: revealMap
           });
-          broadcastToAllStudents({ type: 'END_EXAM', reason: 'Official exam time expired.' });
+          broadcastToAllStudents({
+            type: 'END_EXAM',
+            reason: 'Official exam time expired.',
+            answerRevealMap: revealMap
+          });
           const btnStart = document.getElementById('btn-start-timer');
           const btnEnd = document.getElementById('btn-end-room');
           if (btnStart) btnStart.disabled = true;
@@ -11818,7 +12993,7 @@
               syncTeacherSessionToArchive();
               showToast(`Hết giờ thi! Đã tự động chốt điểm cho ${cnt} bài làm dang dở.`, 'info');
             }
-          }, 2500);
+          }, 6000);
         }
       };
       tick();
@@ -12007,10 +13182,25 @@
                 if (el) el.innerHTML = '<i class="fa-solid fa-signal text-emerald-300"></i> PeerJS đã khôi phục';
               });
               room.peer.on('connection', (conn) => {
+                let boundStudentId = null;
                 conn.on('data', (data) => {
-                  if (data && data.studentId) room.conns[data.studentId] = conn;
+                  if (data && data.studentId) {
+                    boundStudentId = data.studentId;
+                    const oldConn = room.conns[boundStudentId];
+                    if (oldConn && oldConn !== conn && !oldConn.open) {
+                      try { oldConn.close(); } catch (e) {}
+                    }
+                    room.conns[boundStudentId] = conn;
+                  }
                   handleDualIncomingMessage(slot, data, conn);
                 });
+                const cleanupConn = () => {
+                  if (boundStudentId && room.conns[boundStudentId] === conn) {
+                    delete room.conns[boundStudentId];
+                  }
+                };
+                conn.on('close', cleanupConn);
+                conn.on('error', cleanupConn);
               });
               room.peer.on('error', (err) => {
                 if (err && err.type === 'unavailable-id' && retryCount < 6) {
