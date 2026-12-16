@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <title>EduShield English Exam — by Nguyễn Thành Đạt LVg2</title>
+  <title>EduShield English Exam — Firebase Spark · by Nguyễn Thành Đạt LVg2</title>
   <link rel="icon" type="image/png" href="./favicon.png">
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,8 +42,10 @@
     };
   </script>
 
-  <!-- PeerJS for cross-device live exam rooms (up to 200 students) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Firebase Realtime Database + Authentication (compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-database-compat.js"></script>
 
   <!-- QRCode.js for large scannable exam room QR codes -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -682,6 +684,28 @@
            2. TEACHER CONFIGURATION, EXAM LIBRARY & LIVE ROOM SECTION
            ================================================================= -->
       <section id="setup-tab-teacher" class="hidden space-y-5">
+        <div id="fb-teacher-account" class="bg-white teacher-surface rounded-3xl border-2 border-emerald-200 border-t-4 border-t-[#1B4332] p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="shrink-0 w-11 h-11 rounded-2xl bg-[#E6EFE8] text-[#1B4332] inline-flex items-center justify-center"><i class="fa-solid fa-shield-halved text-lg"></i></span>
+              <div class="min-w-0">
+                <h2 class="font-black text-sm sm:text-base text-[#1B4332]">Tài khoản giáo viên · Firebase Spark</h2>
+                <p id="fb-teacher-identity" class="text-xs font-semibold text-slate-600 break-all">Chưa đăng nhập Google</p>
+                <p id="fb-teacher-auth-status" role="status" class="text-xs text-slate-500 mt-0.5">Đăng nhập để xuất bản và quản lý phòng thi trực tuyến.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="fb-google-signin" type="button" onclick="fbTeacherSignIn()" class="inline-flex items-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl bg-white border border-slate-300 shadow-sm hover:bg-slate-50 disabled:opacity-50"><span aria-hidden="true" class="text-blue-600 font-black text-lg leading-none">G</span> Đăng nhập bằng Google</button>
+              <button id="fb-teacher-copy-uid" type="button" onclick="fbCopyTeacherUid()" class="hidden px-3 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold"><i class="fa-regular fa-copy"></i> Sao chép UID</button>
+              <button id="fb-teacher-signout" type="button" onclick="fbTeacherSignOut()" class="hidden px-3 py-2.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
+            <span id="fb-teacher-connection" class="rounded-full bg-slate-100 px-2.5 py-1">Firebase chưa kết nối</span>
+            <span id="fb-spark-capacity" class="rounded-full bg-emerald-50 text-emerald-800 px-2.5 py-1">0 / 90 chỗ · toàn ca</span>
+            <span id="fb-spark-warning" class="hidden text-amber-800" role="status"></span>
+          </div>
+        </div>
         <!-- Teacher Sub-Navigation (Charcoal Slate on Pure White) -->
         <div class="bg-white teacher-surface rounded-3xl border border-slate-300/90 p-3 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
@@ -833,7 +857,7 @@
                 Tự luận: Bắt buộc dấu chấm (.) cuối câu
               </label>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-bold">
-                <i class="fa-solid fa-users"></i> Tối đa 200 học sinh / ca thi (chế độ trộn cài đặt riêng theo từng Section)
+                <i class="fa-solid fa-users"></i> Tối đa 90 học sinh / toàn bộ ca thi (Spark) · chế độ trộn theo từng Section
               </span>
             </div>
 
@@ -874,7 +898,7 @@
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span id="teacher-room-status-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">PHÒNG CHỜ (WAITING)</span>
                   <span class="text-xs font-bold text-slate-700">Mã ca thi: <strong id="teacher-room-id-text" class="font-mono text-emerald-800">------</strong></span>
-                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 200 HS</span>
+                  <span id="teacher-capacity-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>0 / 90 HS</span>
                   <span id="teacher-peer-status" class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-signal"></i> Đang khởi tạo kênh trực tiếp...</span>
                 </div>
                 <div class="flex items-center gap-2 bg-[#1B4332] text-white px-3.5 py-1.5 rounded-xl font-mono text-sm font-extrabold">
@@ -904,7 +928,7 @@
                     <div class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
                       <i class="fa-solid fa-link text-emerald-600"></i> Link tham gia phòng chờ siêu ngắn (Chỉ dùng riêng cho 1 lớp / 1 ca thi):
                     </div>
-                    <p class="text-[11px] text-slate-600 mt-0.5">Học sinh quét mã QR lớn bên trái hoặc mở link ngắn bên dưới để vào phòng chờ (tối đa 200 học sinh). Ngay khi thầy/cô bấm <strong>"Bắt đầu tính giờ"</strong>, link này sẽ tự động khóa không nhận thêm thí sinh vào muộn.</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Học sinh quét mã QR lớn bên trái hoặc mở link ngắn bên dưới để vào phòng chờ (tối đa 90 học sinh). Ngay khi thầy/cô bấm <strong>"Bắt đầu tính giờ"</strong>, học sinh vào muộn cần giáo viên duyệt hoặc mã PIN hợp lệ.</p>
                   </div>
 
                   <div class="flex flex-col sm:flex-row gap-2">
@@ -998,7 +1022,7 @@
                     <span class="text-xs text-slate-400">/</span>
                     <span id="roster-count-inexam" class="text-xl font-black text-sky-700 font-mono">0</span>
                   </div>
-                  <div class="text-[10px] font-semibold text-slate-500 mt-1">Tổng: <strong id="roster-count-total">0</strong> / 200 HS</div>
+                  <div class="text-[10px] font-semibold text-slate-500 mt-1">Tổng: <strong id="roster-count-total">0</strong> / 90 HS</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-white border border-emerald-200 shadow-sm">
                   <div class="text-[10px] font-extrabold uppercase text-emerald-700">Đã nộp bài</div>
@@ -1102,7 +1126,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span id="dual-overall-status-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">PHÒNG CHỜ SONG SONG (WAITING)</span>
                   <span id="dual-overall-class-badge" class="px-2.5 py-1 rounded-full bg-[#1B4332] text-white text-xs font-extrabold">Lớp: ---</span>
-                  <span id="dual-overall-capacity-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>Tổng cả lớp: 0 HS</span>
+                  <span id="dual-overall-capacity-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold"><i class="fa-solid fa-users mr-1"></i>Tổng cả lớp: 0 / 90 HS</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <button type="button" onclick="exportDualCombinedExcel('full')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
@@ -2157,26 +2181,733 @@
     const STORAGE_LIBRARY_KEY = 'EDUSHIELD_EXAM_LIBRARY_V1';
     const STORAGE_ARCHIVE_KEY = 'EDUSHIELD_SESSION_ARCHIVE_V1';
     const STORAGE_PUBLIC_URL_KEY = 'EDUSHIELD_PUBLIC_BASE_URL';
-    const STORAGE_ACTIVE_TEACHER_SESSION_KEY = 'EDUSHIELD_ACTIVE_TEACHER_SESSION_V1';
-    const STORAGE_ACTIVE_DUAL_SESSION_KEY = 'EDUSHIELD_ACTIVE_DUAL_SESSION_V1';
+    const STORAGE_ACTIVE_TEACHER_SESSION_KEY = 'EDUSHIELD_FB_ACTIVE_TEACHER_SESSION_V3';
+    const STORAGE_ACTIVE_DUAL_SESSION_KEY = 'EDUSHIELD_FB_ACTIVE_DUAL_SESSION_V3';
     const STORAGE_STUDENT_LOBBY_PREFIX = 'EDUSHIELD_LOBBY_';
     let isPageUnloading = false;
-    const MAX_STUDENTS_PER_SESSION = 200;
-    const PEER_BROADCAST_BATCH_SIZE = 20;
-    const PEER_BROADCAST_BATCH_DELAY_MS = 60;
+    const MAX_STUDENTS_PER_SESSION = 90; // Shared across all codes in one cohort, not a per-code quota.
 
-    const PEER_ICE_CONFIG = {
-      config: {
-        iceCandidatePoolSize: 10,
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun3.l.google.com:19302' },
-          { urls: 'stun:stun4.l.google.com:19302' }
-        ]
-      }
+    /* Firebase transport — one WebSocket per browser, shared across exam codes.
+       Separate Auth apps prevent a teacher session from becoming a student session. */
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBNoTknOmq4SL7g5VMSWlVQy1euB7J6q3w",
+      authDomain: "edushield-31c79.firebaseapp.com",
+      databaseURL: "https://edushield-31c79-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "edushield-31c79",
+      storageBucket: "edushield-31c79.firebasestorage.app",
+      messagingSenderId: "999754698841",
+      appId: "1:999754698841:web:d342312944ffe8daed2148",
+      measurementId: "G-ZGQYZ235CJ"
     };
+    const FB_ROOT = 'edushield_v3/rooms';
+    const fbApps = {};
+    const fbHosts = new Map();
+    const FB_TS = () => firebase.database.ServerValue.TIMESTAMP;
+    let fbCreating = false;
+    function fbEnsureQuestionIds(sections) {
+      const seen = new Set();
+      for (const sec of sections || []) for (const q of sec.questions || []) {
+        if (typeof q.id !== 'string' || !q.id || seen.has(q.id) || /[.#$\[\]\/]/.test(q.id)) q.id = 'Q_' + fbRandomId();
+        seen.add(q.id);
+      }
+    }
+    function fbRandomId() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return [...crypto.getRandomValues(new Uint8Array(16))].map(n => letters[n & 31]).join('');
+    }
+    function fbApp(role) {
+      if (!window.firebase || FIREBASE_CONFIG.apiKey.startsWith('PASTE_') || !/^https:\/\//.test(FIREBASE_CONFIG.databaseURL))
+        throw new Error('Chưa cấu hình Firebase. Xem hướng dẫn triển khai.');
+      if (!fbApps[role]) {
+        const app = firebase.initializeApp(FIREBASE_CONFIG, 'edushield-' + role);
+        fbApps[role] = app;
+      }
+      return fbApps[role];
+    }
+    function fbAuthReady(auth) {
+      return new Promise((resolve, reject) => {
+        let off;
+        off = auth.onAuthStateChanged(user => { if (off) off(); resolve(user); }, reject);
+      });
+    }
+    let fbTeacherPromise, fbTeacherIdentity = null, fbTeacherApproved = false;
+    let fbTeacherConnectionOff = null, fbTeacherConnectionOnline = false;
+    let fbTeacherProbe = null;
+    function fbRenderTeacherAccount(user, allowed, message) {
+      fbTeacherIdentity = user || null;
+      fbTeacherApproved = allowed === true;
+      const setText = (id,value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      const toggle = (id,hidden) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden',hidden); };
+      setText('fb-teacher-identity',user ? (user.displayName ? user.displayName + ' · ' : '') + (user.email || 'Google') : 'Chưa đăng nhập Google');
+      setText('fb-teacher-auth-status', message || (allowed ? 'Đã xác thực quyền giáo viên theo UID.' : user ? 'Chưa cấp quyền giáo viên. UID: ' + user.uid : 'Đăng nhập để xuất bản và quản lý phòng thi trực tuyến.'));
+      toggle('fb-google-signin', allowed === true);
+      const signIn = document.getElementById('fb-google-signin');
+      if (signIn) signIn.disabled = false;
+      toggle('fb-teacher-copy-uid', !user);
+      toggle('fb-teacher-signout', !user);
+      fbRenderTeacherConnection();
+    }
+    function fbRenderTeacherConnection() {
+      const el = document.getElementById('fb-teacher-connection');
+      if (!el) return;
+      el.textContent = !fbTeacherApproved ? 'Firebase chưa xác thực' : fbTeacherConnectionOnline ? 'Firebase trực tuyến' : 'Firebase đang kết nối / mất mạng';
+      el.className = 'rounded-full px-2.5 py-1 ' + (fbTeacherApproved && fbTeacherConnectionOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600');
+    }
+    function fbWatchTeacherConnection(db) {
+      if (fbTeacherConnectionOff) fbTeacherConnectionOff();
+      const ref=db.ref('.info/connected');
+      const update=snap=>{fbTeacherConnectionOnline=snap.val()===true; fbRenderTeacherConnection();};
+      ref.on('value',update);
+      fbTeacherConnectionOff=()=>ref.off('value',update);
+    }
+    function fbTeacherLogin(auth) {
+      return new Promise((resolve, reject) => {
+        const dlg = document.createElement('dialog');
+        dlg.className = 'rounded-3xl p-5 sm:p-6 shadow-2xl max-w-sm w-full border-2 border-emerald-200';
+        dlg.innerHTML = '<div class="space-y-4"><h2 class="font-black text-lg text-[#1B4332]">Đăng nhập giáo viên</h2><p class="text-sm text-slate-600">Dùng tài khoản Google đã được nhà trường cấp quyền. Học sinh không cần tài khoản Google.</p><button type="button" data-google class="w-full flex items-center justify-center gap-3 px-3 py-3 border border-slate-300 rounded-xl font-bold hover:bg-slate-50"><span class="text-blue-600 font-black text-xl" aria-hidden="true">G</span> Tiếp tục với Google</button><p class="text-xs text-rose-700" role="alert"></p><button type="button" data-cancel class="w-full border px-3 py-2 rounded-lg text-sm">Hủy</button></div>';
+        document.body.appendChild(dlg);
+        const btn=dlg.querySelector('[data-google]'), cancelBtn=dlg.querySelector('[data-cancel]');
+        let busy=false;
+        const close=()=>{dlg.close();dlg.remove();};
+        const cancel=()=>{if (!busy) {close();reject(new Error('Đã hủy đăng nhập.'));}};
+        dlg.addEventListener('cancel',e=>{e.preventDefault();cancel();});
+        cancelBtn.onclick=cancel;
+        btn.onclick=async ()=>{
+          if (busy) return;
+          busy=true; btn.disabled=true; cancelBtn.disabled=true;
+          try {
+            const provider=new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({prompt:'select_account'});
+            // Open popup directly from the user's button click, not on page load.
+            const result=await auth.signInWithPopup(provider);
+            close();resolve(result.user);
+          } catch(err) {
+            dlg.querySelector('[role=alert]').textContent = err.code === 'auth/popup-blocked' ? 'Trình duyệt chặn cửa sổ đăng nhập. Cho phép pop-up rồi thử lại.' : err.code === 'auth/unauthorized-domain' ? 'Tên miền chưa được thêm vào Authorized domains của Firebase.' : 'Chưa đăng nhập được Google. Kiểm tra kết nối và thử lại.';
+            busy=false;btn.disabled=false;cancelBtn.disabled=false;
+          }
+        };
+        dlg.showModal();
+      });
+    }
+    async function fbCheckTeacher(user, db) {
+      if (!user || user.isAnonymous) return false;
+      const token=await user.getIdTokenResult();
+      if (token.signInProvider !== 'google.com') return false;
+      return (await db.ref('edushield_v3/teachers/' + user.uid).once('value')).val() === true;
+    }
+    function fbTeacher() {
+      if (!fbTeacherPromise) fbTeacherPromise = (async()=>{if(fbTeacherProbe) await fbTeacherProbe;return fbTeacherInternal(true);})().finally(()=>{fbTeacherPromise=null;});
+      return fbTeacherPromise;
+    }
+    async function fbTeacherInternal(interactive) {
+      const app = fbApp('teacher'), auth = app.auth(), db = app.database();
+      await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+      let user = await fbAuthReady(auth);
+      if (user && (user.isAnonymous || (await user.getIdTokenResult()).signInProvider !== 'google.com')) {
+        await auth.signOut(); user=null;
+      }
+      if (!user && interactive) user = await fbTeacherLogin(auth);
+      if (!user) { db.goOffline();fbRenderTeacherAccount(null,false);return null; }
+      db.goOnline();
+      let allowed;
+      try { allowed=await fbCheckTeacher(user,db); }
+      catch(e) { fbRenderTeacherAccount(user,false,'Không xác minh được quyền. Kiểm tra Rules và mạng, rồi thử lại.');throw e; }
+      fbRenderTeacherAccount(user,allowed);
+      if (!allowed) {
+        db.goOffline();
+        if(interactive) throw new Error('UID chưa được cấp quyền giáo viên. Sao chép UID ở giao diện Giáo viên, cấp quyền trong Console rồi thử lại.');
+        return null;
+      }
+      fbWatchTeacherConnection(db);
+      return {db,uid:user.uid};
+    }
+    function fbProbeTeacher() {
+      if (fbTeacherPromise || fbTeacherProbe || fbTeacherApproved) return;
+      if (FIREBASE_CONFIG.apiKey.startsWith('PASTE_') || !window.firebase) return;
+      fbTeacherProbe=fbTeacherInternal(false).catch(e=>console.warn('Teacher auth',e)).finally(()=>{fbTeacherProbe=null;});
+    }
+    async function fbTeacherSignIn() {
+      const btn=document.getElementById('fb-google-signin');
+      if (btn) btn.disabled=true;
+      try {
+        if (fbTeacherProbe) await fbTeacherProbe;
+        const cred=await fbTeacher();
+        if (cred) {
+          showToast('Đã đăng nhập Google và xác thực quyền giáo viên.','success');
+          // Retry attaching restored rooms which previously could not authenticate.
+          const ts=state.teacherSession;
+          if (ts.id && !ts.fbHost && ['WAITING','STARTED','ENDED'].includes(ts.status)) await fbRestoreHost(ts,null);
+          const ds=state.dualSession;
+          if(ds.active) for(const slot of getParallelSlotKeys()) {
+            const room=ds.rooms[slot];
+            if(room && room.id && !room.fbHost) await fbRestoreHost(room,slot);
+          }
+        }
+      } catch(e) {fbError(e,'Đăng nhập Google');}
+      finally {if (btn) btn.disabled=false;}
+    }
+    async function fbCopyTeacherUid() {
+      if (!fbTeacherIdentity) return;
+      try { await navigator.clipboard.writeText(fbTeacherIdentity.uid);showToast('Đã sao chép UID giáo viên.','success'); }
+      catch(e) {showToast('UID giáo viên: '+fbTeacherIdentity.uid,'info');}
+    }
+    async function fbTeacherSignOut() {
+      if (fbCreating || fbTeacherPromise || (state.teacherSession.fbHost && ['WAITING','STARTED'].includes(state.teacherSession.status)) ||
+          (state.dualSession.active && Object.values(state.dualSession.rooms).some(r=>r.fbHost && ['WAITING','STARTED'].includes(r.status)))) {
+        showToast('Hãy kết thúc toàn bộ ca thi và kiểm tra bài nộp trước khi đăng xuất.','warning');return;
+      }
+      try {
+        const app=fbApp('teacher');
+        if (fbTeacherConnectionOff) {fbTeacherConnectionOff();fbTeacherConnectionOff=null;}
+        fbDetachHost(state.teacherSession);teardownDualRooms();
+        await app.auth().signOut();app.database().goOffline();
+        fbTeacherConnectionOnline=false;fbRenderTeacherAccount(null,false);showToast('Đã đăng xuất Google.','success');
+      } catch(e){fbError(e,'Đăng xuất');}
+    }
+    function fbError(error, label = 'Firebase') {
+      console.error(label, error);
+      showToast(label + ': ' + (error && error.message || 'Lỗi kết nối'), 'error');
+    }
+    function fbStatus(host, ok, text) {
+      const el = document.getElementById(host.statusId);
+      if (el) {
+        el.textContent = text;
+        el.classList.toggle('opacity-70', !ok);
+      }
+    }
+    const FB_COHORT_ROOT='edushield_v3/cohorts';
+    const fbCohortSeats=new Map();
+    const fbCohortQueues=new Map();
+    function fbSeatKey(i) {return 's'+String(i).padStart(2,'0');}
+    function fbFindSeat(seats, uid) {
+      return Object.entries(seats||{}).find(([,seat])=>seat && seat.uid===uid) || null;
+    }
+    function fbReserveSeatValue(current, uid, roomId) {
+      const seats=current && typeof current==='object' ? {...current} : {};
+      if (fbFindSeat(seats,uid)) return seats;
+      for(let i=1;i<=MAX_STUDENTS_PER_SESSION;i++) {
+        const key=fbSeatKey(i);
+        if(!seats[key]) {seats[key]={uid,room:roomId};break;}
+      }
+      return seats;
+    }
+    function fbCohortId(room,slot){return slot ? state.dualSession.groupId : room.id;}
+    async function fbCreateCohort(credentials,id) {
+      await credentials.db.ref(FB_COHORT_ROOT+'/'+id).set({owner:credentials.uid,limit:MAX_STUDENTS_PER_SESSION,createdAt:FB_TS()});
+      fbCohortSeats.set(id,{});
+      fbRenderCapacity();
+    }
+    async function fbReserveSeat(host,uid) {
+      const result=await host.cohortRef.child('seats').transaction(value=>fbReserveSeatValue(value,uid,host.id),undefined,false);
+      const seats=result.snapshot.val()||{};
+      fbCohortSeats.set(host.cohortId,seats);
+      const found=fbFindSeat(seats,uid);
+      fbRenderCapacity(host.cohortId);
+      return !found ? {ok:false,reason:'Ca thi đã đủ 90 học sinh trên tất cả mã đề.'}
+        : found[1].room!==host.id ? {ok:false,reason:'Bạn đã đăng ký một mã đề khác trong ca thi. Vui lòng mở lại link mã đề ban đầu.'}
+        : {ok:true,seat:found[0]};
+    }
+    function fbCohortCommand(host,fn) {
+      const previous=fbCohortQueues.get(host.cohortId)||Promise.resolve();
+      const next=previous.catch(()=>{}).then(fn);
+      fbCohortQueues.set(host.cohortId,next);
+      next.finally(()=>{if(fbCohortQueues.get(host.cohortId)===next)fbCohortQueues.delete(host.cohortId);}).catch(()=>{});
+      return next;
+    }
+    function fbSeatCount(id,fallback=0){const seats=fbCohortSeats.get(id);return seats?Object.keys(seats).length:fallback;}
+    function fbRenderCapacity(id) {
+      const ds=state.dualSession,ts=state.teacherSession;
+      const current=id || (ds.active ? ds.groupId : ts.id);
+      const count=fbSeatCount(current,0);
+      const cap=document.getElementById('fb-spark-capacity'),warning=document.getElementById('fb-spark-warning');
+      if (cap) {
+        cap.textContent=count+' / '+MAX_STUDENTS_PER_SESSION+' chỗ · toàn ca';
+        cap.className='rounded-full px-2.5 py-1 '+(count>=90?'bg-rose-100 text-rose-800':count>=80?'bg-amber-100 text-amber-800':'bg-emerald-50 text-emerald-800');
+      }
+      if(warning){warning.classList.toggle('hidden',count<80);warning.textContent=count>=90?'Ca thi đã đầy. Không cấp thêm chỗ.':'Ca thi gần đầy. Hãy hạn chế mở nhiều tab.';}
+    }
+    function fbPack(msg) {
+      return { type: msg.type, body: JSON.stringify(msg), status: msg.status || 'NONE' };
+    }
+    function fbDecode(value) {
+      if (!value || typeof value.body !== 'string') return null;
+      try { const msg = JSON.parse(value.body); return msg && msg.type === value.type ? msg : null; }
+      catch (_) { return null; }
+    }
+    function fbListen(scope, ref, event, fn, onError) {
+      ref.on(event, fn, onError || (e => console.error('Firebase listener:', e)));
+      scope.unsub.push(() => ref.off(event, fn));
+    }
+    function fbDetachHost(room) {
+      const host = room && room.fbHost;
+      if (!host) return;
+      host.closed = true;
+      host.unsub.forEach(off => off());
+      if (fbHosts.get(host.id) === host) fbHosts.delete(host.id);
+      room.fbHost = null;
+    }
+    function fbControlValue(room, payload, reveal) {
+      return { status: room.status, startedAt: room.startedAt || 0, targetClass: room.targetClass || '',
+        durationMinutes: payload.durationMinutes, package: JSON.stringify({...payload,sections:[]}),
+        reveal: room.status === 'ENDED' ? JSON.stringify(reveal || {}) : '', updatedAt: FB_TS() };
+    }
+    function fbUpdateControl(room, snapshot) {
+      const host = fbHosts.get(room.id);
+      if (!host || host.closed) return;
+      // Never overwrite the immutable exam package after publishing.
+      if (snapshot.status === 'STARTED') return; // committed with member admission in fbBroadcast
+      const patch = { status: snapshot.status, startedAt: snapshot.startedAt || 0, updatedAt: FB_TS() };
+      if (snapshot.answerRevealMap) patch.reveal = JSON.stringify(snapshot.answerRevealMap);
+      host.ref.child('control').update(patch).catch(e => fbError(e, 'Chưa đồng bộ trạng thái phòng'));
+    }
+    function fbMember(room, uid) {
+      const student = room.roster && room.roster[uid];
+      if (!student) return null;
+      const saved = {...student};
+      if (saved.liveGrade && saved.status !== 'SUBMITTED') saved.liveGrade = {...saved.liveGrade,detailedAnswers:[]};
+      const host=room.fbHost;
+      const seat=host && fbFindSeat(fbCohortSeats.get(host.cohortId),uid);
+      if(!seat || seat[1].room!==room.id) return null;
+      return { seat:seat[0], admitted: ['IN_EXAM','LOCKED_CHEAT','SUBMITTED'].includes(student.status),
+        body: JSON.stringify(saved) };
+    }
+    function fbQueueReply(room, uid, msg) {
+      const host = room && room.fbHost;
+      if (!host || host.closed || !uid) return;
+      const packet = { ...msg, sessionId: host.id, targetStudentId: uid };
+      // Exam content comes from the single room package, not duplicated packets for every candidate.
+      if (['EXAM_PACKAGE','START_EXAM','LATE_ENTRY_APPROVED'].includes(packet.type)) delete packet.payload;
+      const key = host.ref.child('mail/' + uid).push().key;
+      const updates = { ['mail/' + uid + '/' + key]: fbPack(packet) };
+      const member = fbMember(room, uid);
+      if (member) updates['members/' + uid] = member;
+      return host.ref.update(updates).then(()=>true).catch(e => {fbError(e, 'Gửi phản hồi');return false;});
+    }
+    function fbBroadcast(room, msg) {
+      const host = room && room.fbHost;
+      if (!host || host.closed) return;
+      if (msg.type === 'END_EXAM') return; // writeRoomStateToStorage already publishes the durable end state
+      const updates = {};
+      if (msg.type === 'START_EXAM') Object.assign(updates, {'control/status':'STARTED','control/startedAt':room.startedAt,'control/updatedAt':FB_TS()});
+      Object.keys(room.roster || {}).forEach(uid => {
+        const s = room.roster[uid];
+        if (msg.type === 'START_EXAM' && s.status !== 'IN_EXAM') return;
+        const packet = { ...msg, targetStudentId: uid, sessionId: host.id };
+        delete packet.payload;
+        const member=fbMember(room,uid);
+        if (member) updates['members/' + uid] = member;
+        else return;
+        updates['mail/' + uid + '/' + host.ref.child('mail/' + uid).push().key] = fbPack(packet);
+      });
+      if (Object.keys(updates).length) host.ref.update(updates).catch(e => fbError(e, 'Phát lệnh phòng thi'));
+    }
+    const FB_COMMANDS = new Set(['REQUEST_EXAM_PACKAGE','JOIN_LOBBY','LOBBY_PING','HELLO_LOCKED_STUDENT','REQUEST_UNLOCK','REQUEST_LATE_ENTRY','REQUEST_ANSWER_REVEAL','VIOLATION_ALERT']);
+    function fbCleanStudentPacket(msg, uid, roomId) {
+      if (!msg || !msg.type) return null;
+      msg.studentId = uid; msg.sessionId = roomId;
+      for (const k of ['name','className','currentSectionTitle','finishReason','submittedAt','latestViolation']) {
+        if (msg[k] != null) msg[k] = String(msg[k]).slice(0, k === 'finishReason' ? 500 : 200);
+      }
+      for (const k of ['violations','unlockCount','lockThreshold','answeredCount','totalQuestions','currentSectionIdx','timeSpentSec','score10','earnedPoints','maxPoints','correct','total']) {
+        if (msg[k] != null && (typeof msg[k] !== 'number' || !Number.isFinite(msg[k]) || msg[k] < 0)) delete msg[k];
+      }
+      if (Array.isArray(msg.logs)) msg.logs = msg.logs.filter(x => x && typeof x.message === 'string').slice(0,60).map(x=>({message:x.message.slice(0,500),time:String(x.time||'').slice(0,50),level:x.level==='error'?'error':'info'}));
+      else delete msg.logs;
+      if (msg.newViolationEvent && (typeof msg.newViolationEvent.eventId !== 'string' || typeof msg.newViolationEvent.reason !== 'string')) delete msg.newViolationEvent;
+      return msg;
+    }
+    function fbGradeRaw(raw, sections, opts) {
+      if (!Array.isArray(raw)) return null;
+      const map = new Map(raw.filter(x => x && typeof x.id === 'string').slice(0,5000).map(x => [x.id,x.answer]));
+      let earnedPoints = 0, maxPoints = 0, correct = 0, total = 0, answeredCount = 0;
+      const detailedAnswers = [], sectionBreakdown = [], sectionProgress = [];
+      for (const [sectionIdx, sec] of sections.entries()) {
+        let earned = 0, max = 0, nCorrect = 0, answered = 0;
+        const items = [];
+        for (const [i,q] of (sec.questions || []).entries()) {
+          let answer = map.get(q.id);
+          if (q.type === 'mcq') {
+            if (!Number.isInteger(answer) || answer < 0 || answer >= (q.options || []).length) answer = null;
+          } else if (typeof answer !== 'string') answer = null;
+          else answer = answer.slice(0,10000);
+          const present = answer !== null && answer !== undefined && (typeof answer !== 'string' || answer.trim() !== '');
+          const ok = present && (q.type === 'mcq' ? answer === q.correctIdx : checkEssayAnswer(answer,q.answerKey,opts));
+          const pts = Number(q.points) || 0.5;
+          if (present) answered++;
+          if (ok) { earned += pts; nCorrect++; }
+          max += pts;
+          items.push({ globalIdx:total++, orderInSec:i+1, questionId:q.id, blankNum:q.blankNum||null,
+            type:q.type, requirement:q.requirement||'', prompt:q.prompt||'', options:q.type==='mcq'?(q.options||[]):null,
+            studentAnswer:answer ?? null, correctIdx:q.type==='mcq'?q.correctIdx:null, answerKey:q.type==='mcq'?null:(q.answerKey||''),
+            isCorrect:!!ok, points:pts, earned:ok?pts:0, essayHint:'', explanation:q.explanation||'' });
+        }
+        const summary = { title:sec.title, correct:nCorrect, total:items.length, earned,max };
+        sectionBreakdown.push(summary); detailedAnswers.push({...summary,sectionIdx,items});
+        sectionProgress.push({idx:sectionIdx,title:sec.title,answered,total:items.length});
+        earnedPoints += earned; maxPoints += max; correct += nCorrect; answeredCount += answered;
+      }
+      return {score10:maxPoints?earnedPoints/maxPoints*10:0,earnedPoints,maxPoints,correct,total,
+        sectionBreakdown,detailedAnswers,answeredCount,totalQuestions:total,sectionProgress};
+    }
+    async function fbAttachHost(room, slot, credentials, restoring = false) {
+      const { db, uid } = credentials;
+      fbDetachHost(room);
+      const id = room.id, ref = db.ref(FB_ROOT + '/' + id);
+      const cohortId=fbCohortId(room,slot),cohortRef=db.ref(FB_COHORT_ROOT+'/'+cohortId);
+      const cohort=(await cohortRef.once('value')).val();
+      if(!cohort || cohort.owner!==uid || cohort.limit!==MAX_STUDENTS_PER_SESSION) throw new Error('Không tìm thấy ca thi Spark của tài khoản này.');
+      fbCohortSeats.set(cohortId,cohort.seats||{});
+      if (!restoring) fbEnsureQuestionIds(slot ? room.examConfig.sections : state.config.sections);
+      const payload = slot ? buildDualExamPayload(slot) : buildTeacherExamPayload();
+      const sections = deepClone(slot ? room.examConfig.sections : state.config.sections);
+      const gradeOpts = {strictCase:payload.strictEssayCase !== false,strictPeriod:payload.strictEssayPeriod !== false};
+      if (restoring) {
+        const saved = (await ref.once('value')).val();
+        if (!saved || saved.owner !== uid || saved.cohort !== cohortId) throw new Error('Không tìm thấy phòng Firebase của tài khoản hiện tại.');
+        room.roster={};
+        // Rebuild roster from the cloud, including writes since the last local checkpoint.
+        for (const [sid, member] of Object.entries(saved.members || {})) {
+          try { room.roster[sid] = JSON.parse(member.body); if(slot) state.dualSession.globalJoinSeq=Math.max(state.dualSession.globalJoinSeq||0,Number(room.roster[sid].joinOrder)||0); } catch (_) {}
+        }
+        if (saved.control && saved.control.status === 'ENDED') room.status = 'ENDED';
+        else if (room.status === 'ENDED') await ref.child('control').update({status:'ENDED', reveal:JSON.stringify(buildAnswerRevealMap(sections)), updatedAt: FB_TS()});
+        else if (saved.control && saved.control.status === 'STARTED') {
+          room.status = 'STARTED'; room.startedAt = saved.control.startedAt;
+        }
+      } else {
+        await ref.set({owner: uid, cohort:cohortId, control: fbControlValue(room, payload), exam:JSON.stringify(payload), createdAt: FB_TS()});
+      }
+      const host = { id, ref, room, slot, cohortId, cohortRef, unsub: [], closed: false,
+        statusId: slot ? 'dual-' + slot + '-peer-status' : 'teacher-peer-status' };
+      room.fbHost = host; fbHosts.set(id, host);
+      fbListen(host,cohortRef.child('seats'),'value',snap=>{
+        fbCohortSeats.set(cohortId,snap.val()||{});
+        fbRenderCapacity(cohortId);
+      });
+      const pinAttempts = new Map();
+      const handler = (msg) => slot ? handleDualIncomingMessage(slot, msg, null) : handleTeacherIncomingMessage(msg, null);
+      const refreshUI = () => slot ? scheduleDualUIUpdate() : scheduleTeacherUIUpdate();
+      const process = (val, sid, source) => {
+        if (host.closed || room.id !== host.id) return false;
+        const msg = fbCleanStudentPacket(fbDecode(val), sid, id);
+        if (!msg) return false;
+        const prev = room.roster[sid];
+        if (source === 'progress' || source === 'submission') {
+          if (msg.type !== 'STUDENT_UPDATE') return false;
+          if (!prev || !['IN_EXAM','LOCKED_CHEAT','SUBMITTED'].includes(prev.status)) return false;
+          if (source === 'progress' && prev.status === 'SUBMITTED') return true;
+          if (source === 'submission') msg.status = 'SUBMITTED';
+          else if (!['IN_EXAM','LOCKED_CHEAT'].includes(msg.status)) return false;
+          if (source === 'progress' && (Number(msg.unlockCount)||0) < (Number(prev.unlockCount)||0)) return true;
+          msg.violations = Math.max(Number(prev.violations)||0, Number(msg.violations)||0);
+          if (prev.status === 'LOCKED_CHEAT' && source === 'progress' && (Number(msg.unlockCount)||0) <= (Number(prev.unlockCount)||0)) msg.status = 'LOCKED_CHEAT';
+        } else {
+          if (!FB_COMMANDS.has(msg.type)) return false;
+          if (room.status === 'ENDED' && msg.type !== 'REQUEST_ANSWER_REVEAL') return false;
+          if (['REQUEST_UNLOCK','REQUEST_LATE_ENTRY'].includes(msg.type)) {
+            if (!/^\d{6}$/.test(String(msg.pin||''))) return false;
+            const now = Date.now(), attempts = (pinAttempts.get(sid)||[]).filter(t=>now-t<60000);
+            if (attempts.length >= 3) {
+              fbQueueReply(room,sid,{type:msg.type==='REQUEST_UNLOCK'?'UNLOCK_DENIED':'LATE_ENTRY_DENIED',reason:'Quá nhiều lần thử PIN. Chờ 1 phút.'});
+              return false;
+            }
+            attempts.push(now); pinAttempts.set(sid,attempts);
+          }
+          if (['JOIN_LOBBY','REQUEST_LATE_ENTRY'].includes(msg.type) && prev && ['SUBMITTED','LOCKED_CHEAT'].includes(prev.status)) return true;
+          if(msg.type==='REQUEST_LATE_ENTRY' && prev && prev.status==='IN_EXAM') {fbQueueReply(room,sid,{type:'LATE_ENTRY_DENIED',reason:'Bạn đã được duyệt vào thi. Hãy mở lại link và tiếp tục bài đang làm.'});return false;}
+          if (['HELLO_LOCKED_STUDENT','REQUEST_UNLOCK','VIOLATION_ALERT'].includes(msg.type) && (!prev || !['IN_EXAM','LOCKED_CHEAT','SUBMITTED'].includes(prev.status))) return false;
+          if (msg.type === 'VIOLATION_ALERT') {
+            if (prev.status === 'SUBMITTED' || (Number(msg.unlockCount)||0)<(Number(prev.unlockCount)||0)) return true;
+            msg.status = msg.newViolationEvent && msg.newViolationEvent.locked === true ? 'LOCKED_CHEAT' : (prev.status === 'LOCKED_CHEAT' ? 'LOCKED_CHEAT':'IN_EXAM');
+            for (const k of ['answeredCount','totalQuestions','sectionProgress','currentSectionIdx','currentSectionTitle']) delete msg[k];
+          }
+        }
+        if (source === 'progress' || source === 'submission') {
+          const grade = fbGradeRaw(msg.rawAnswers, sections, gradeOpts);
+          if (!grade) return false;
+          const {answeredCount,totalQuestions,sectionProgress,...liveGrade} = grade;
+          Object.assign(msg,{answeredCount,totalQuestions,sectionProgress,liveGrade});
+          if (source === 'submission') Object.assign(msg,liveGrade);
+          else for (const k of ['score10','earnedPoints','maxPoints','correct','total','detailedAnswers','sectionBreakdown','submittedAt','finishReason']) delete msg[k];
+        } else {
+          for (const k of ['score10','earnedPoints','maxPoints','correct','total','liveGrade','detailedAnswers','sectionBreakdown']) delete msg[k];
+        }
+        // Preserve the application's roster, late-entry and anti-cheat workflow.
+        handler(msg);
+        return true;
+      };
+      const saveMember = sid => {
+        const member = fbMember(room, sid);
+        return member ? ref.child('members/' + sid).set(member) : Promise.resolve();
+      };
+      const onProgress = snap => {
+        try { if (process(snap.val(), snap.key, 'progress')) saveMember(snap.key).catch(console.error); }
+        catch (e) { console.error('Progress', e); }
+      };
+      const onSubmission = snap => {
+        try {
+          if (!process(snap.val(), snap.key, 'submission')) return;
+          // The immutable source submission is already persisted in Firebase.
+          saveMember(snap.key).then(() => {
+            const msg = fbDecode(snap.val());
+            const st = room.roster[snap.key];
+            const grade = { score10:st.score10, earnedPoints:st.earnedPoints, maxPoints:st.maxPoints, correct:st.correct, total:st.total };
+            fbQueueReply(room, snap.key, {type:'SUBMISSION_ACK', submissionId:msg.submissionId, grade});
+            if (slot) syncDualRoomToArchive(slot); else syncTeacherSessionToArchive();
+          }).catch(e => fbError(e, 'Lưu kết quả'));
+        } catch (e) { console.error('Submission', e); }
+      };
+      fbListen(host, ref.child('progress'), 'child_added', onProgress);
+      fbListen(host, ref.child('progress'), 'child_changed', onProgress);
+      fbListen(host, ref.child('submissions'), 'child_added', onSubmission);
+      // Each inbox UID has its own durable command queue; students cannot read other inboxes.
+      const attached = new Set();
+      fbListen(host, ref.child('inbox'), 'child_added', userSnap => {
+        const sid = userSnap.key;
+        if (attached.has(sid)) return;
+        attached.add(sid);
+        fbListen(host, ref.child('inbox/' + sid), 'child_added', snap => {
+          fbCohortCommand(host,async()=>{
+            if(host.closed || room.id!==id) return;
+            const msg=fbDecode(snap.val());
+            const patch={['inbox/'+sid+'/'+snap.key]:null};
+            if (msg && ['JOIN_LOBBY','REQUEST_LATE_ENTRY'].includes(msg.type) && room.status!=='ENDED') {
+              // Existing IDs are checked too: the same anonymous account may not occupy two exam codes.
+              const pool=slot?state.dualSession.unlockPins:room.unlockPins;
+              const wantsSeat=msg.type==='JOIN_LOBBY' || (room.status==='STARTED' && (pool||[]).some(p=>p.code===String(msg.pin||'').trim()));
+              if(wantsSeat) {
+                const reserved=await fbReserveSeat(host,sid);
+                if(host.closed || room.id!==id) return;
+                if(!reserved.ok) {
+                  if(await fbQueueReply(room,sid,{type:'ROOM_FULL',reason:reserved.reason})) await ref.update(patch);return;
+                }
+              }
+              if(msg.type==='REQUEST_LATE_ENTRY' && room.status!=='STARTED') {
+                fbQueueReply(room,sid,{type:'LATE_ENTRY_DENIED',reason:'Ca thi chưa bắt đầu hoặc đã kết thúc.'});
+                await ref.update(patch);return;
+              }
+            }
+            process(snap.val(),sid,'command');
+            const member=fbMember(room,sid);
+            if(member) patch['members/'+sid]=member;
+            await ref.update(patch);
+          }).catch(e=>fbError(e,'Đồng bộ học sinh'));
+        });
+      });
+      fbListen(host, db.ref('.info/connected'), 'value', snap => {
+        host.connected = snap.val() === true;
+        fbStatus(host, snap.val() === true, snap.val() ? 'Firebase trực tuyến · phòng sẵn sàng' : 'Firebase mất mạng · đang tự kết nối lại');
+      });
+      if (restoring) {
+        if (slot) {
+          const start = document.getElementById('btn-dual-start-' + slot), end = document.getElementById('btn-dual-end-' + slot);
+          if (start) start.disabled = room.status !== 'WAITING';
+          if (end) end.disabled = room.status === 'ENDED';
+          if (room.status === 'STARTED') startDualClockInterval();
+        } else {
+          document.getElementById('btn-start-timer').disabled = room.status !== 'WAITING';
+          document.getElementById('btn-end-room').disabled = room.status === 'ENDED';
+          if (room.status === 'STARTED') resumeSingleTeacherClock();
+        }
+      }
+      refreshUI();
+    }
+    const fbRestoring=new Map();
+    function fbRestoreHost(room,slot) {
+      const id=room.id;
+      if(fbRestoring.has(id))return fbRestoring.get(id);
+      const promise=(async()=>{
+        try {const credentials=await fbTeacher();if(room.id===id && !room.fbHost)await fbAttachHost(room,slot,credentials,true);}
+        catch(e){fbError(e,'Khôi phục phòng Firebase');}
+      })().finally(()=>fbRestoring.delete(id));
+      fbRestoring.set(id,promise);return promise;
+    }
+    function fbStudentStatus(text, kind) {
+      updateStudentSyncBanner(text, kind);
+      const note = document.getElementById('fb-result-sync');
+      if (note && safeGetStorage('EDUSHIELD_PENDING_SUB_' + state.studentSession.id)) note.textContent = kind === 'ok' ? 'Đang chờ xác nhận bài nộp từ giáo viên.' : text;
+    }
+    function fbStudentSend(msg) {
+      const ss = state.studentSession, c = ss.fbClient;
+      if (!c || !c.uid || c.closed || c.rejected) return Promise.resolve(false);
+      const packet = { ...msg, sessionId: ss.id, studentId: c.uid };
+      if (packet.type === 'STUDENT_UPDATE') {
+        for (const key of ['liveGrade','detailedAnswers','sectionBreakdown','score10','earnedPoints','maxPoints','correct','total']) delete packet[key];
+      }
+      // Progress is replaceable; final submission is immutable and kept in local storage until ACK.
+      if (packet.type === 'STUDENT_UPDATE' && packet.status === 'SUBMITTED') {
+        if (!packet.submissionId) return Promise.resolve(false);
+        if (c.submitting) return c.submitting;
+        const submissionRef = c.ref.child('submissions/' + c.uid);
+        c.submitting = submissionRef.transaction(current => current || {...fbPack(packet),receivedAt:FB_TS()}, undefined, false).then(result => {
+          const stored = fbDecode(result.snapshot.val());
+          if (!stored || stored.submissionId !== packet.submissionId) throw new Error('Tài khoản đã có bài nộp khác; liên hệ giáo viên.');
+          if (!c.acknowledged) fbStudentStatus('Bài đã lưu trên Firebase; đang chờ máy giáo viên xác nhận.', 'wait');
+          return true;
+        }).catch(async e => {
+          // Repeated identical write is permitted; if an earlier write survived, verify it.
+          try {
+            const existing = fbDecode((await c.ref.child('submissions/' + c.uid).once('value')).val());
+            if (existing && existing.submissionId === packet.submissionId) return true;
+          } catch (_) {}
+          console.error('Submission', e); fbStudentStatus('Chưa gửi được bài. Bản nộp vẫn lưu trên thiết bị.', 'err'); return false;
+        }).finally(() => { c.submitting = null; });
+        return c.submitting;
+      }
+      if (packet.type === 'STUDENT_UPDATE') {
+        c.latestProgress = packet;
+        if (!c.progressTimer) c.progressTimer = setTimeout(() => {
+          c.progressTimer = null;
+          const latest = c.latestProgress;
+          if (!latest || c.closed || !c.connected || !c.admitted) return;
+          c.ref.child('progress/' + c.uid).set(fbPack(latest)).catch(e => console.error('Progress', e));
+        }, 700);
+        return Promise.resolve(true);
+      }
+      if (!FB_COMMANDS.has(packet.type)) return Promise.resolve(false);
+      // A fixed key for idempotent join and each violation; no growing heartbeat backlog.
+      const path = c.ref.child('inbox/' + c.uid);
+      const key = packet.type === 'JOIN_LOBBY' ? 'join' :
+        packet.type === 'VIOLATION_ALERT' && packet.newViolationEvent ? packet.newViolationEvent.eventId : path.push().key;
+      if (packet.type === 'LOBBY_PING' && !c.connected) return Promise.resolve(false);
+      return path.child(key).set(fbPack(packet)).then(() => true).catch(e => { console.error('Command', e); return false; });
+    }
+    function fbStudentConnected() {
+      const ss = state.studentSession, c = ss.fbClient;
+      if (!c || c.closed || c.rejected || !c.connected || !c.ready) return;
+      if (ss.inLobby && state.student.name && !c.hasMember && !c.joinSending && ss.roomStatus !== 'ENDED') {
+        c.joinSending = true;
+        fbStudentSend({type:'JOIN_LOBBY',name:state.student.name,className:state.student.className}).finally(()=>{c.joinSending=false;});
+      }
+      if (c.admitted && !c.fullReady && c.loadExam && ss.roomStatus !== 'ENDED') c.loadExam();
+      flushPendingSubmissions(ss.id);
+      restorePendingViolationsFromStorage();
+      flushPendingViolationsImmediate();
+      if (state.exam.active && c.admitted && c.fullReady) sendStudentLiveProgressUpdate({includeDetailedAnswers:true});
+    }
+    async function fbConnectStudent(sessionId) {
+      const ss = state.studentSession;
+      if (ss.fbClient && !ss.fbClient.closed) { fbStudentConnected(); return; }
+      const c = { id:sessionId, closed:false, connected:false, ready:false, admitted:false, unsub:[], latestProgress:null };
+      ss.fbClient = c;
+      try {
+        const app = fbApp('student'), auth = app.auth();
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        let user = await fbAuthReady(auth);
+        if (!user) user = (await auth.signInAnonymously()).user;
+        if (!user.isAnonymous) throw new Error('Tài khoản học sinh phải dùng xác thực ẩn danh.');
+        if (c.closed || ss.fbClient !== c) return;
+        const saved = safeGetStorage('EDUSHIELD_SID_' + sessionId);
+        if (saved && saved !== user.uid) throw new Error('Phiên đăng nhập học sinh đã thay đổi; không thể gửi bài dưới danh tính khác.');
+        c.uid = user.uid; ss.studentId = user.uid;
+        safeSetStorage('EDUSHIELD_SID_' + sessionId, user.uid);
+        const db = app.database(); c.ref = db.ref(FB_ROOT + '/' + sessionId);
+        let control, mailbox = [], firstControl = true, loadingExam = false;
+        const loadExam = async () => {
+          if (!c.admitted || !c.ready || c.fullReady || loadingExam) return;
+          loadingExam = true;
+          try {
+            const data = (await c.ref.child('exam').once('value')).val();
+            if (!data) throw new Error('Đề thi chưa sẵn sàng.');
+            const payload = JSON.parse(data);
+            if (!state.exam.active && !state.exam.lastResult) applyTeacherPackageToStudent(payload, control.status, control.startedAt);
+            else ss.packageLoaded = true;
+            c.fullReady = true;
+            drainMail();
+            if (control.status === 'STARTED' && ss.inLobby && !state.exam.active && !state.exam.lastResult) {
+              handleStudentIncomingMessage({type:'START_EXAM',startedAt:control.startedAt});
+            }
+            fbStudentConnected();
+          } catch(e) { console.error('Load exam',e); fbStudentStatus('Chưa tải được đề thi. Đang thử lại.', 'wait'); }
+          finally { loadingExam = false; }
+        };
+        c.loadExam = loadExam;
+        const drainMail = () => {
+          if (!c.ready) return;
+          for (const snap of mailbox.splice(0)) {
+            const msg = fbDecode(snap.val());
+            if (!msg) { snap.ref.remove().catch(console.error); continue; }
+            if (['START_EXAM','LATE_ENTRY_APPROVED','UNLOCK_APPROVED'].includes(msg.type) && !c.fullReady && ss.roomStatus !== 'ENDED') {
+              mailbox.push(snap); continue;
+            }
+            if (msg.type === 'SUBMISSION_ACK') {
+              c.acknowledged = true;
+            }
+            if (['START_EXAM','LATE_ENTRY_APPROVED','UNLOCK_APPROVED'].includes(msg.type) &&
+                (ss.roomStatus === 'ENDED' || (state.exam.lastResult && !state.exam.lastResult.isCheatedLock))) {
+              snap.ref.remove().catch(console.error); continue;
+            }
+            if (msg.type === 'UNLOCK_APPROVED' && state.exam.active && Number(msg.unlockCount) <= state.exam.unlockCount) {
+              snap.ref.remove().catch(console.error); continue;
+            }
+            if (msg.type === 'EXAM_PACKAGE') { snap.ref.remove().catch(console.error); continue; }
+            // Original handlers apply the package; START/late entry messages use the already-loaded content.
+            if (['LATE_ENTRY_APPROVED','UNLOCK_APPROVED'].includes(msg.type) && control.startedAt) {
+              msg.remainingSec = Math.max(0,Math.floor((control.startedAt+control.durationMinutes*60000-Date.now())/1000));
+            }
+            handleStudentIncomingMessage(msg);
+            const removed=snap.ref.remove().catch(console.error);
+            if(msg.type==='ROOM_FULL') {
+              removed.finally(()=>{
+                c.closed=true; clearInterval(c.retry); clearTimeout(c.progressTimer);
+                c.unsub.forEach(off=>off());db.goOffline();
+                fbStudentStatus('Đã từ chối tham gia ca thi. Vui lòng đóng tab này.','err');
+              });
+              return;
+            }
+          }
+        };
+        fbListen(c, c.ref.child('mail/' + c.uid), 'child_added', snap => { mailbox.push(snap); drainMail(); });
+        fbListen(c, c.ref.child('members/' + c.uid + '/admitted'), 'value', snap => {
+          const before = c.admitted;
+          c.hasMember = snap.exists(); c.admitted = snap.val() === true;
+          if (c.admitted && !before) loadExam();
+        });
+        fbListen(c, c.ref.child('control'), 'value', snap => {
+          control = snap.val();
+          if (!control) { c.ready = false; fbStudentStatus('Không tìm thấy phòng thi hoặc phòng chưa xuất bản.', 'err'); return; }
+          try {
+            const payload = JSON.parse(control.package);
+            if (firstControl) {
+              firstControl = false;
+              if (!state.exam.active && !state.exam.lastResult) applyTeacherPackageToStudent(payload, control.status === 'ENDED' ? 'WAITING' : control.status, control.startedAt);
+              else { ss.packageLoaded = true; }
+            }
+            c.ready = true; ss.roomStatus = control.status;
+            if (control.status === 'ENDED') {
+              const reveal = control.reveal ? JSON.parse(control.reveal) : {};
+              handleStudentIncomingMessage({ type:'END_EXAM', answerRevealMap: reveal, reason:'Teacher ended the exam session.' });
+            } else if (c.admitted) loadExam();
+            drainMail();
+            fbStudentStatus(c.connected ? 'Firebase trực tuyến · Phòng #' + sessionId : 'Đang khôi phục kết nối...', c.connected ? 'ok' : 'wait');
+            fbStudentConnected();
+          } catch (e) { console.error('Room control', e); fbStudentStatus('Không đọc được đề thi.', 'err'); }
+        }, e => {
+          console.error(e);
+          c.rejected=true;c.closed=true;clearInterval(c.retry);clearTimeout(c.progressTimer);
+          c.unsub.forEach(off=>off());db.goOffline();
+          fbStudentStatus('Không có quyền hoặc mã phòng không hợp lệ. Hãy kiểm tra đường link, sau đó tải lại trang.','err');
+        });
+        fbListen(c, db.ref('.info/connected'), 'value', snap => {
+          c.connected = snap.val() === true;
+          ss.conn = {open:c.connected && c.ready};
+          ss.connectionState = c.connected ? 'connected' : 'offline';
+          if (c.connected) {
+            fbStudentStatus(c.ready ? 'Firebase trực tuyến · Phòng #' + sessionId : 'Đang tải phòng thi...', c.ready ? 'ok' : 'wait');
+            fbStudentConnected();
+          } else fbStudentStatus('Mất mạng · đáp án lưu trên thiết bị; Firebase sẽ tự kết nối lại.', 'err');
+        });
+        if (navigator.onLine !== false) db.goOnline();
+        c.retry = setInterval(() => {
+          if (c.closed || !c.connected) return;
+          fbStudentConnected();
+          
+        }, 8000 + Math.floor(Math.random()*3000));
+      } catch (e) {
+        console.error(e); c.closed = true; c.unsub.forEach(fn => fn());
+        fbStudentStatus(e.code==='auth/too-many-requests' ? 'Firebase giới hạn đăng nhập mới trên IP này. Hãy thử lại sau hoặc nhờ giáo viên kiểm tra hạn mức Auth.' : (e.message || 'Không thể kết nối Firebase'), 'err');
+      }
+    }
 
     const state = {
       studentOnlyMode: false,
@@ -2222,8 +2953,8 @@
         rosterSearch: '',
         roster: {},
         conns: {},
-        bc: null,
-        peer: null,
+
+
         clockInterval: null
       },
       dualSession: {
@@ -2261,8 +2992,8 @@
             cheatReports: [],
             roster: {},
             conns: {},
-            bc: null,
-            peer: null
+
+
           },
           S2: {
             slot: 'S2',
@@ -2278,8 +3009,8 @@
             cheatReports: [],
             roster: {},
             conns: {},
-            bc: null,
-            peer: null
+
+
           }
         }
       },
@@ -2289,8 +3020,8 @@
         targetClass: '',
         roomStatus: 'IDLE',
         inLobby: false,
-        bc: null,
-        peer: null,
+
+
         conn: null,
         fetchRetryTimer: null,
         reconnectTimer: null,
@@ -2357,7 +3088,7 @@
     }
 
     /* ---------------------------------------------------------------------
-       SHA-256 SYNCHRONOUS HASHER & EXAM ANSWER SANITIZER (PEERJS SECURITY)
+       SHA-256 SYNCHRONOUS HASHER & EXAM ANSWER SANITIZER (EXAM ANSWER SANITIZER)
        --------------------------------------------------------------------- */
     const SHA256_K = [
       0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -2430,33 +3161,17 @@
 
     function sanitizeSectionsForStudent(sections, essayOpts) {
       const cloned = deepClone(sections || []);
-      const opts = {
-        strictCase: !essayOpts || essayOpts.strictEssayCase !== false,
-        strictPeriod: !essayOpts || essayOpts.strictEssayPeriod !== false
-      };
-      cloned.forEach(sec => {
-        (sec.questions || []).forEach(q => {
-          const salt = generateAnswerSalt();
-          q.answerSalt = salt;
-          if (q.type === 'mcq') {
-            if (typeof q.correctIdx === 'number') {
-              q.answerHash = sha256Hex(`${salt}:MCQ:${q.correctIdx}`);
-            }
-            delete q.correctIdx;
-          } else {
-            const rawKeys = String(q.answerKey || '').split('|').map(k => k.trim()).filter(Boolean);
-            q.answerHashes = rawKeys.map(k => sha256Hex(`${salt}:ESSAY:${normalizeEssayForCompare(k, opts)}`));
-            delete q.answerKey;
-          }
-        });
-      });
+      cloned.forEach(sec => (sec.questions || []).forEach(q => {
+        for (const key of ['correctIdx','answerKey','answerHash','answerHashes','answerSalt','explanation','correctAnswer','answers','solution']) delete q[key];
+      }));
       return cloned;
     }
+
 
     function isMcqAnswerCorrect(q, ans) {
       if (ans === undefined || ans === null) return false;
       if (q && q.answerHash && q.answerSalt) {
-        return sha256Hex(`${q.answerSalt}:MCQ:${Number(ans)}`) === q.answerHash;
+        return sha256Hex(`${q.answerSalt}:MCQ:${q.originalOptionIndexes ? q.originalOptionIndexes[Number(ans)] : Number(ans)}`) === q.answerHash;
       }
       return ans === q.correctIdx;
     }
@@ -2465,7 +3180,7 @@
       if (typeof q.correctIdx === 'number') return q.correctIdx;
       if (q && q.answerHash && q.answerSalt && Array.isArray(q.options)) {
         for (let i = 0; i < q.options.length; i++) {
-          if (sha256Hex(`${q.answerSalt}:MCQ:${i}`) === q.answerHash) return i;
+          if (sha256Hex(`${q.answerSalt}:MCQ:${q.originalOptionIndexes ? q.originalOptionIndexes[i] : i}`) === q.answerHash) return i;
         }
       }
       return -1;
@@ -2534,7 +3249,7 @@
           if (!rev) return;
           if (q.type === 'mcq') {
             if (resolveMcqCorrectIdx(q) < 0 && typeof rev.correctIdx === 'number' && rev.correctIdx >= 0) {
-              q.correctIdx = rev.correctIdx;
+              q.correctIdx = q.originalOptionIndexes ? q.originalOptionIndexes.indexOf(rev.correctIdx) : rev.correctIdx;
             }
           } else if (rev.answerKey) {
             q.answerKey = rev.answerKey;
@@ -2549,18 +3264,18 @@
       syncQuestionList(state.exam.flatQuestions);
 
       if (state.exam.lastResult) {
-        state.exam.lastResult.detailedAnswers = hydrateDetailedAnswersFromSections(
-          state.exam.lastResult.detailedAnswers,
-          state.exam.preparedSections
-        );
+        Object.assign(state.exam.lastResult, computeCurrentExamGrading(), { gradePending:false });
+        document.getElementById('res-score-10').textContent = state.exam.lastResult.score10.toFixed(2);
+        document.getElementById('res-points-raw').textContent = state.exam.lastResult.earnedPoints.toFixed(2) + ' / ' + state.exam.lastResult.maxPoints.toFixed(2) + ' pts';
       }
       return true;
     }
 
     function requestAnswerRevealIfEligible() {
       const ss = state.studentSession;
-      if (!ss || !ss.id || state.exam.answerRevealReceived) return;
-      const localRoom = readRoomStateFromStorage(ss.id);
+      if (!ss || !ss.id || state.exam.answerRevealReceived || Date.now() - (ss.lastRevealRequest || 0) < 10000) return;
+      ss.lastRevealRequest = Date.now();
+      const localRoom = null;
       if (localRoom && localRoom.answerRevealMap) {
         applyAnswerRevealToExam(localRoom.answerRevealMap);
         if (state.exam.lastResult) renderDetailedReviewList();
@@ -3489,6 +4204,7 @@
       }
 
       if (tab === 'teacher') {
+        fbProbeTeacher();
         renderSavedExamLibrary();
       } else if (tab === 'stats') {
         renderStatisticsTab();
@@ -3562,6 +4278,8 @@
        ===================================================================== */
     function writeRoomStateToStorage(sessionId, data) {
       safeSetStorage(`EDUSHIELD_ROOM_${sessionId}`, JSON.stringify(data));
+      const host = fbHosts.get(sessionId);
+      if (host) fbUpdateControl(host.room, data);
     }
 
     function readRoomStateFromStorage(sessionId) {
@@ -3601,13 +4319,16 @@
         logs: state.exam.logs,
         inProgress: extraFlags && extraFlags.inProgress !== undefined ? extraFlags.inProgress : state.exam.active,
         lockedByCheat: extraFlags && extraFlags.lockedByCheat !== undefined ? extraFlags.lockedByCheat : false,
+        submitted: Boolean(extraFlags && extraFlags.submitted),
         savedAt: Date.now()
       };
-      safeSetStorage(key, JSON.stringify(payload));
+      const serialized = JSON.stringify(payload);
+      safeSetStorage(key, serialized);
+      const savedOK = safeGetStorage(key) === serialized;
       const hintEl = document.getElementById('exam-autosave-hint');
       if (hintEl) {
         const ts = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-        hintEl.innerHTML = `<i class="fa-solid fa-check-circle text-emerald-600"></i><span>Saved ${ts}</span>`;
+        hintEl.innerHTML = savedOK ? `<i class="fa-solid fa-check-circle text-emerald-600"></i><span>Saved ${ts}</span>` : '<span class="text-rose-600">Không lưu được bản nháp. Không đóng trang!</span>';
       }
     }
 
@@ -3622,7 +4343,7 @@
     }
 
     /* =====================================================================
-       G. TEACHER LIVE ROOM, LARGE QR CODE & REAL-TIME SYNC (UP TO 200 HS)
+       G. TEACHER LIVE ROOM, LARGE QR CODE & REAL-TIME SYNC (UP TO 90 HS)
        ===================================================================== */
     function buildTeacherExamPayload() {
       const strictEssayCase = state.config.strictEssayCase !== false;
@@ -3909,51 +4630,39 @@
         state.teacherUiThrottleTimer = null;
         updateTeacherLiveControlUI();
         scheduleTeacherArchiveSync();
-      }, 500);
+      }, 250);
     }
 
     function sendToSpecificStudent(studentId, directConn, msg) {
-      const ts = state.teacherSession;
-      const packet = { ...msg, targetStudentId: studentId, sessionId: ts.id };
-      const conn = directConn || (ts.conns ? ts.conns[studentId] : null);
-      if (conn && conn.open) {
-        try { conn.send(packet); } catch (e) {}
-      }
-      if (ts.bc) {
-        try { ts.bc.postMessage(packet); } catch (e) {}
-      }
+      if (msg.type === 'SUBMISSION_ACK' && !msg.submissionId) return;
+      fbQueueReply(state.teacherSession, studentId, msg);
     }
 
     function broadcastToAllStudents(msg) {
-      const ts = state.teacherSession;
-      const packet = { ...msg, sessionId: ts.id };
-      if (ts.bc) {
-        try { ts.bc.postMessage(packet); } catch (e) {}
-      }
-      const openConns = Object.values(ts.conns || {}).filter(c => c && c.open);
-      for (let i = 0; i < openConns.length; i += PEER_BROADCAST_BATCH_SIZE) {
-        const batch = openConns.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
-        const delay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
-        const sendBatch = () => {
-          batch.forEach(conn => {
-            if (conn && conn.open) {
-              try { conn.send(packet); } catch (e) {}
-            }
-          });
-        };
-        if (delay === 0) sendBatch();
-        else setTimeout(sendBatch, delay);
-      }
+      fbBroadcast(state.teacherSession, msg);
     }
 
-    function teacherCreateLiveRoom() {
+    async function teacherCreateLiveRoom() {
+      if (fbCreating) return;
+      if (state.teacherSession.id && ['WAITING','STARTED'].includes(state.teacherSession.status)) {
+        showToast('Hãy kết thúc phòng thi đang hoạt động trước khi tạo phòng mới.', 'warning'); return;
+      }
+      if (state.dualSession.active && Object.values(state.dualSession.rooms).some(r => r.id && ['WAITING','STARTED'].includes(r.status))) {
+        showToast('Hãy kết thúc các mã đề đang hoạt động trước.', 'warning'); return;
+      }
+      fbCreating = true;
+      let credentials;
+      try { credentials = await fbTeacher(); }
+      catch(e) { fbError(e,'Xuất bản phòng'); fbCreating = false; return; }
+      try {
       normalizeTeacherConfig();
       const ts = state.teacherSession;
-      if (ts.bc) { try { ts.bc.close(); } catch (e) {} }
-      if (ts.peer) { try { ts.peer.destroy(); } catch (e) {} }
+      fbDetachHost(ts);
+      teardownDualRooms();
+      state.dualSession.active = false;
       if (ts.clockInterval) { clearInterval(ts.clockInterval); ts.clockInterval = null; }
 
-      const sessionId = generateId(5);
+      const sessionId = fbRandomId();
       ts.id = sessionId;
       ts.targetClass = state.config.targetClass;
       ts.status = 'WAITING';
@@ -3978,45 +4687,8 @@
         payload: buildTeacherExamPayload()
       });
 
-      try {
-        ts.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${sessionId}`);
-        ts.bc.onmessage = (ev) => handleTeacherIncomingMessage(ev.data, null);
-      } catch (e) {}
-
-      const peerStatusEl = document.getElementById('teacher-peer-status');
-      try {
-        if (typeof Peer !== 'undefined') {
-          const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
-          ts.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
-          ts.peer.on('open', () => {
-            if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã sẵn sàng (tối đa 200 HS)';
-          });
-          ts.peer.on('connection', (conn) => {
-            let boundStudentId = null;
-            conn.on('data', (data) => {
-              if (data && data.studentId) {
-                boundStudentId = data.studentId;
-                const oldConn = ts.conns[boundStudentId];
-                if (oldConn && oldConn !== conn && !oldConn.open) {
-                  try { oldConn.close(); } catch (e) {}
-                }
-                ts.conns[boundStudentId] = conn;
-              }
-              handleTeacherIncomingMessage(data, conn);
-            });
-            const cleanupConn = () => {
-              if (boundStudentId && ts.conns[boundStudentId] === conn) {
-                delete ts.conns[boundStudentId];
-              }
-            };
-            conn.on('close', cleanupConn);
-            conn.on('error', cleanupConn);
-          });
-          ts.peer.on('error', () => {
-            if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-wifi text-amber-600"></i> Đang chạy chế độ nội bộ (BroadcastChannel)';
-          });
-        }
-      } catch (e) {}
+      await fbCreateCohort(credentials,sessionId);
+      await fbAttachHost(ts, null, credentials);
 
       const baseUrl = computePublicBaseUrl();
       const shortLink = `${baseUrl}?r=${sessionId}`;
@@ -4031,6 +4703,11 @@
       updateTeacherLiveControlUI();
       persistActiveTeacherSession();
       showToast(`Đã xuất bản ca thi ${sessionId} (Lớp ${ts.targetClass})! Gửi Link ngắn hoặc chiếu mã QR lớn cho học sinh.`, 'success');
+      } catch(e) {
+        state.teacherSession.status = 'IDLE';
+        fbError(e,'Xuất bản phòng thất bại');
+      } finally { fbCreating = false; }
+
     }
 
     function computeCumulativeUnlockState(stu, maxViolations) {
@@ -4087,7 +4764,7 @@
 
       if (msg.type === 'REQUEST_ANSWER_REVEAL') {
         const endTs = ts.startedAt ? (ts.startedAt + state.config.durationMinutes * 60 * 1000) : 0;
-        if (ts.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs - 3000)) {
+        if (ts.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs)) {
           sendToSpecificStudent(msg.studentId, conn, {
             type: 'ANSWER_REVEAL_PACKAGE',
             answerRevealMap: buildAnswerRevealMap(state.config.sections)
@@ -4464,7 +5141,7 @@
     function teacherApproveLateStudent(studentId) {
       const ts = state.teacherSession;
       const stu = ts.roster && ts.roster[studentId];
-      if (!ts.id || !stu || ts.status === 'ENDED') return;
+      if (!ts.id || !stu || ts.status !== 'STARTED' || !ts.fbHost || !ts.fbHost.connected) return;
       const remainingSec = ts.startedAt
         ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : state.config.durationMinutes * 60;
@@ -4513,7 +5190,7 @@
     function teacherDirectUnlockStudent(studentId) {
       const ts = state.teacherSession;
       const stu = ts.roster && ts.roster[studentId];
-      if (!ts.id || !stu) return;
+      if (!ts.id || !stu || ts.status !== 'STARTED' || !ts.fbHost || !ts.fbHost.connected) return;
       const remainingSec = ts.startedAt
         ? Math.max(30, Math.floor((ts.startedAt + state.config.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : state.config.durationMinutes * 60;
@@ -4543,6 +5220,7 @@
     function teacherStartExamTimer() {
       const ts = state.teacherSession;
       if (!ts.id || ts.status !== 'WAITING') return;
+      if (!ts.fbHost || !ts.fbHost.connected) { showToast('Firebase chưa kết nối. Không thể phát lệnh bắt đầu.', 'warning'); return; }
       ts.status = 'STARTED';
       ts.startedAt = Date.now();
       const examPayload = buildTeacherExamPayload();
@@ -4575,28 +5253,6 @@
       };
       broadcastToAllStudents(startPacket);
 
-      [2000, 4500, 7500].forEach(delay => {
-        setTimeout(() => {
-          if (ts.status !== 'STARTED') return;
-          const unconfirmed = Object.keys(ts.roster).filter(sid => {
-            const s = ts.roster[sid];
-            return s && s.status === 'IN_EXAM' && !s.confirmedInExam;
-          });
-          for (let i = 0; i < unconfirmed.length; i += PEER_BROADCAST_BATCH_SIZE) {
-            const batch = unconfirmed.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
-            const batchDelay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
-            setTimeout(() => {
-              if (ts.status !== 'STARTED') return;
-              batch.forEach(sid => {
-                const s = ts.roster[sid];
-                if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
-                  sendToSpecificStudent(sid, null, startPacket);
-                }
-              });
-            }, batchDelay);
-          }
-        }, delay);
-      });
 
       document.getElementById('btn-start-timer').disabled = true;
       if (ts.clockInterval) clearInterval(ts.clockInterval);
@@ -4608,7 +5264,7 @@
           clearInterval(ts.clockInterval);
           ts.clockInterval = null;
           ts.status = 'ENDED';
-          clearPersistedTeacherSession();
+          persistActiveTeacherSession();
           const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
@@ -4641,6 +5297,7 @@
     function teacherEndExamSession() {
       const ts = state.teacherSession;
       if (!ts.id) return;
+      if (!ts.fbHost || !ts.fbHost.connected) { showToast('Firebase đang mất mạng; chờ kết nối rồi kết thúc phòng.', 'warning'); return; }
       openConfirmModal({
         title: 'Kết thúc phiên thi ngay bây giờ?',
         message: 'Tất cả học sinh đang làm bài sẽ bị tự động thu bài và chốt điểm ngay lập tức.',
@@ -4649,7 +5306,7 @@
         danger: true,
         onConfirm: () => {
           ts.status = 'ENDED';
-          clearPersistedTeacherSession();
+          persistActiveTeacherSession();
           if (ts.clockInterval) { clearInterval(ts.clockInterval); ts.clockInterval = null; }
           const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
@@ -4900,7 +5557,7 @@
     function updateTeacherLiveControlUI() {
       const ts = state.teacherSession;
       if (!ts.id) return;
-      persistActiveTeacherSession();
+      scheduleTeacherArchiveSync();
       const badge = document.getElementById('teacher-room-status-badge');
       const statusLabels = {
         WAITING: { text: 'PHÒNG CHỜ (WAITING)', cls: 'bg-amber-100 text-amber-800' },
@@ -4963,7 +5620,8 @@
         : 'ĐTB: ---';
 
       const capBadge = document.getElementById('teacher-capacity-badge');
-      if (capBadge) capBadge.innerHTML = `<i class="fa-solid fa-users mr-1"></i>${list.length} / ${MAX_STUDENTS_PER_SESSION} HS`;
+      if (capBadge) capBadge.innerHTML = `<i class="fa-solid fa-users mr-1"></i>${fbSeatCount(ts.id,list.length)} / ${MAX_STUDENTS_PER_SESSION} chỗ`;
+      fbRenderCapacity(ts.id);
       document.getElementById('roster-count-total').textContent = String(list.length);
       document.getElementById('roster-count-waiting').textContent = String(countWaiting);
       document.getElementById('roster-count-inexam').textContent = String(countInExam);
@@ -5335,8 +5993,8 @@
         cheatReports: [],
         roster: {},
         conns: {},
-        bc: null,
-        peer: null
+
+
       };
     }
 
@@ -5389,6 +6047,7 @@
 
     function addParallelExamSlot(prefillExamId, customLabel) {
       const ds = state.dualSession;
+      if (ds.active && Object.values(ds.rooms).some(r=>r.id && ["WAITING","STARTED"].includes(r.status))) {showToast("Không thêm mã đề trong ca đang hoạt động.","warning");return null;}
       const keys = getParallelSlotKeys();
       if (keys.length >= 12) {
         showToast('Hỗ trợ tối đa 12 mã đề chạy song song trong cùng 1 ca thi!', 'warning');
@@ -5411,6 +6070,7 @@
 
     function removeParallelExamSlot(slotKey) {
       const ds = state.dualSession;
+      if (ds.active && Object.values(ds.rooms).some(r=>r.id && ["WAITING","STARTED"].includes(r.status))) {showToast("Không xóa mã đề trong ca đang hoạt động.","warning");return;}
       const keys = getParallelSlotKeys();
       if (keys.length <= 2) {
         showToast('Chế độ song song cần tối thiểu 2 mã đề!', 'warning');
@@ -5418,8 +6078,7 @@
       }
       const room = ds.rooms[slotKey];
       if (room) {
-        if (room.bc) { try { room.bc.close(); } catch (e) {} }
-        if (room.peer) { try { room.peer.destroy(); } catch (e) {} }
+        fbDetachHost(room);
         delete ds.rooms[slotKey];
       }
       ds.slotOrder = ds.slotOrder.filter(k => k !== slotKey);
@@ -6010,43 +6669,16 @@
         state.dualUiThrottleTimer = null;
         updateDualLiveControlUI();
         scheduleDualArchiveSync();
-      }, 500);
+      }, 250);
     }
 
     function sendToDualSpecificStudent(slot, studentId, directConn, msg) {
-      const room = state.dualSession.rooms[slot];
-      if (!room || !room.id) return;
-      const packet = { ...msg, targetStudentId: studentId, sessionId: room.id };
-      const conn = directConn || (room.conns ? room.conns[studentId] : null);
-      if (conn && conn.open) {
-        try { conn.send(packet); } catch (e) {}
-      }
-      if (room.bc) {
-        try { room.bc.postMessage(packet); } catch (e) {}
-      }
+      if (msg.type === 'SUBMISSION_ACK' && !msg.submissionId) return;
+      fbQueueReply(state.dualSession.rooms[slot], studentId, msg);
     }
 
     function broadcastToDualSlot(slot, msg) {
-      const room = state.dualSession.rooms[slot];
-      if (!room || !room.id) return;
-      const packet = { ...msg, sessionId: room.id };
-      if (room.bc) {
-        try { room.bc.postMessage(packet); } catch (e) {}
-      }
-      const openConns = Object.values(room.conns || {}).filter(c => c && c.open);
-      for (let i = 0; i < openConns.length; i += PEER_BROADCAST_BATCH_SIZE) {
-        const batch = openConns.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
-        const delay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
-        const sendBatch = () => {
-          batch.forEach(conn => {
-            if (conn && conn.open) {
-              try { conn.send(packet); } catch (e) {}
-            }
-          });
-        };
-        if (delay === 0) sendBatch();
-        else setTimeout(sendBatch, delay);
-      }
+      fbBroadcast(state.dualSession.rooms[slot], msg);
     }
 
     function teardownDualRooms() {
@@ -6055,12 +6687,21 @@
       getParallelSlotKeys().forEach(slot => {
         const room = ds.rooms[slot];
         if (!room) return;
-        if (room.bc) { try { room.bc.close(); } catch (e) {} room.bc = null; }
-        if (room.peer) { try { room.peer.destroy(); } catch (e) {} room.peer = null; }
+        fbDetachHost(room);
       });
     }
 
-    function teacherCreateDualLiveRooms() {
+    async function teacherCreateDualLiveRooms() {
+      if (fbCreating) return;
+      if ((state.teacherSession.id && ['WAITING','STARTED'].includes(state.teacherSession.status)) ||
+          (state.dualSession.active && Object.values(state.dualSession.rooms).some(r => r.id && ['WAITING','STARTED'].includes(r.status)))) {
+        showToast('Hãy kết thúc phòng thi đang hoạt động trước khi xuất bản mã đề mới.', 'warning'); return;
+      }
+      fbCreating = true;
+      let credentials;
+      try { credentials = await fbTeacher(); }
+      catch(e) { fbError(e,'Xuất bản các mã đề'); fbCreating = false; return; }
+      try {
       normalizeTeacherConfig();
       syncDualLabelFromInputs();
       const lib = readExamLibrary();
@@ -6081,11 +6722,14 @@
         selectedExams[slot] = examObj;
       }
 
+      fbDetachHost(state.teacherSession);
+      state.teacherSession.id = null;
+      state.teacherSession.status = 'IDLE';
       teardownDualRooms();
 
       const ds = state.dualSession;
       ds.active = true;
-      ds.groupId = 'GRP_' + generateId(6);
+      ds.groupId = fbRandomId();
       ds.targetClass = state.config.targetClass;
       ds.durationMinutes = state.config.durationMinutes;
       ds.maxViolations = state.config.maxViolations;
@@ -6112,8 +6756,8 @@
       const nowStr = new Date().toLocaleString('vi-VN');
 
       keys.forEach((slot, idx) => {
-        let sessionId = generateId(5);
-        while (usedIds.has(sessionId)) sessionId = generateId(5);
+        let sessionId = fbRandomId();
+        while (usedIds.has(sessionId)) sessionId = fbRandomId();
         usedIds.add(sessionId);
 
         const room = ds.rooms[slot];
@@ -6131,11 +6775,13 @@
         room.conns = {};
       });
 
+      await fbCreateCohort(credentials,ds.groupId);
+
       // Render dynamic cards & QR modal containers first so DOM elements exist
       renderParallelRoomsStrip();
       renderDualQrZoomModalGrid();
 
-      keys.forEach(slot => {
+      for (const slot of keys) {
         const room = ds.rooms[slot];
         const sessionId = room.id;
 
@@ -6146,48 +6792,7 @@
           payload: buildDualExamPayload(slot)
         });
 
-        try {
-          room.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${sessionId}`);
-          room.bc.onmessage = (ev) => handleDualIncomingMessage(slot, ev.data, null);
-        } catch (e) {}
-
-        const peerStatusEl = document.getElementById(`dual-${slot}-peer-status`);
-        if (peerStatusEl) peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-amber-300"></i> Đang khởi tạo kênh...';
-        try {
-          if (typeof Peer !== 'undefined') {
-            const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
-            room.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
-            room.peer.on('open', () => {
-              const el = document.getElementById(`dual-${slot}-peer-status`);
-              if (el) el.innerHTML = '<i class="fa-solid fa-signal text-emerald-300"></i> PeerJS sẵn sàng';
-            });
-            room.peer.on('connection', (conn) => {
-              let boundStudentId = null;
-              conn.on('data', (data) => {
-                if (data && data.studentId) {
-                  boundStudentId = data.studentId;
-                  const oldConn = room.conns[boundStudentId];
-                  if (oldConn && oldConn !== conn && !oldConn.open) {
-                    try { oldConn.close(); } catch (e) {}
-                  }
-                  room.conns[boundStudentId] = conn;
-                }
-                handleDualIncomingMessage(slot, data, conn);
-              });
-              const cleanupConn = () => {
-                if (boundStudentId && room.conns[boundStudentId] === conn) {
-                  delete room.conns[boundStudentId];
-                }
-              };
-              conn.on('close', cleanupConn);
-              conn.on('error', cleanupConn);
-            });
-            room.peer.on('error', () => {
-              const el = document.getElementById(`dual-${slot}-peer-status`);
-              if (el) el.innerHTML = '<i class="fa-solid fa-wifi text-amber-300"></i> Chế độ nội bộ';
-            });
-          }
-        } catch (e) {}
+        await fbAttachHost(room, slot, credentials);
 
         const shortLink = `${baseUrl}?r=${sessionId}`;
         const linkInp = document.getElementById(`dual-${slot}-short-link`);
@@ -6198,7 +6803,7 @@
         const btnE = document.getElementById(`btn-dual-end-${slot}`);
         if (btnS) btnS.disabled = false;
         if (btnE) btnE.disabled = false;
-      });
+      }
 
       document.getElementById('teacher-dual-live-panel').classList.remove('hidden');
       document.getElementById('btn-dual-start-timer').disabled = false;
@@ -6211,6 +6816,14 @@
       persistActiveDualSession();
       const summaryCodes = keys.map(k => `${ds.rooms[k].label} (#${ds.rooms[k].id})`).join(', ');
       showToast(`Đã xuất bản song song ${keys.length} mã đề [${summaryCodes}] cho lớp ${ds.targetClass} — gộp danh sách theo thứ tự vào phòng chờ!`, 'success');
+      } catch(e) {
+        for (const room of Object.values(state.dualSession.rooms)) {
+          if (room.fbHost) { room.status = 'ENDED'; fbUpdateControl(room, {status:'ENDED',startedAt:room.startedAt}); fbDetachHost(room); }
+        }
+        state.dualSession.active = false;
+        fbError(e,'Xuất bản nhiều mã đề thất bại');
+      } finally { fbCreating = false; }
+
     }
 
     function allocateGlobalJoinOrder(existingStu) {
@@ -6237,7 +6850,7 @@
 
       if (msg.type === 'REQUEST_ANSWER_REVEAL') {
         const endTs = room.startedAt ? (room.startedAt + ds.durationMinutes * 60 * 1000) : 0;
-        if (room.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs - 3000)) {
+        if (room.status === 'ENDED' || (endTs > 0 && Date.now() >= endTs)) {
           const sections = (room.examConfig && room.examConfig.sections) || state.config.sections;
           sendToDualSpecificStudent(slot, msg.studentId, conn, {
             type: 'ANSWER_REVEAL_PACKAGE',
@@ -6628,7 +7241,7 @@
       const ds = state.dualSession;
       const room = ds.rooms && ds.rooms[slot];
       const stu = room && room.roster && room.roster[studentId];
-      if (!room || !room.id || !stu || room.status === 'ENDED') return;
+      if (!room || !room.id || !stu || room.status !== 'STARTED' || !room.fbHost || !room.fbHost.connected) return;
       const remainingSec = room.startedAt
         ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : ds.durationMinutes * 60;
@@ -6684,7 +7297,7 @@
       const ds = state.dualSession;
       const room = ds.rooms[slot];
       const stu = room && room.roster && room.roster[studentId];
-      if (!room || !room.id || !stu) return;
+      if (!room || !room.id || !stu || room.status !== 'STARTED' || !room.fbHost || !room.fbHost.connected) return;
       const remainingSec = room.startedAt
         ? Math.max(30, Math.floor((room.startedAt + ds.durationMinutes * 60 * 1000 - Date.now()) / 1000))
         : ds.durationMinutes * 60;
@@ -6741,7 +7354,7 @@
         if (allEnded) {
           clearInterval(ds.clockInterval);
           ds.clockInterval = null;
-          clearPersistedDualSession();
+          persistActiveDualSession();
           document.getElementById('btn-dual-start-timer').disabled = true;
           document.getElementById('btn-dual-end-room').disabled = true;
           updateDualLiveControlUI();
@@ -6758,6 +7371,7 @@
       const ds = state.dualSession;
       const room = ds.rooms[slot];
       if (!room || !room.id || room.status !== 'WAITING') return false;
+      if (!room.fbHost || !room.fbHost.connected) { showToast('Firebase chưa kết nối mã đề này.', 'warning'); return false; }
       room.status = 'STARTED';
       room.startedAt = sharedStartedAt || Date.now();
       const slotPayload = buildDualExamPayload(slot);
@@ -6792,28 +7406,6 @@
       };
       broadcastToDualSlot(slot, startPacket);
 
-      [2000, 4500, 7500].forEach(delay => {
-        setTimeout(() => {
-          if (room.status !== 'STARTED') return;
-          const unconfirmed = Object.keys(room.roster).filter(sid => {
-            const s = room.roster[sid];
-            return s && s.status === 'IN_EXAM' && !s.confirmedInExam;
-          });
-          for (let i = 0; i < unconfirmed.length; i += PEER_BROADCAST_BATCH_SIZE) {
-            const batch = unconfirmed.slice(i, i + PEER_BROADCAST_BATCH_SIZE);
-            const batchDelay = Math.floor(i / PEER_BROADCAST_BATCH_SIZE) * PEER_BROADCAST_BATCH_DELAY_MS;
-            setTimeout(() => {
-              if (room.status !== 'STARTED') return;
-              batch.forEach(sid => {
-                const s = room.roster[sid];
-                if (s && s.status === 'IN_EXAM' && !s.confirmedInExam) {
-                  sendToDualSpecificStudent(slot, sid, null, startPacket);
-                }
-              });
-            }, batchDelay);
-          }
-        }, delay);
-      });
 
       const btnS = document.getElementById(`btn-dual-start-${slot}`);
       if (btnS) btnS.disabled = true;
@@ -6903,7 +7495,7 @@
         danger: true,
         onConfirm: () => {
           keys.forEach(slot => endSingleDualSlotInternal(slot));
-          clearPersistedDualSession();
+          persistActiveDualSession();
           if (ds.clockInterval) { clearInterval(ds.clockInterval); ds.clockInterval = null; }
           document.getElementById('btn-dual-start-timer').disabled = true;
           document.getElementById('btn-dual-end-room').disabled = true;
@@ -6981,7 +7573,7 @@
     function updateDualLiveControlUI() {
       const ds = state.dualSession;
       if (!ds.active) return;
-      persistActiveDualSession();
+      scheduleDualArchiveSync();
 
       ensureDualUnlockPinPool(DEFAULT_UNLOCK_PIN_POOL_SIZE);
       renderDualUnlockPinPool();
@@ -7054,7 +7646,8 @@
       if (classBadge) classBadge.textContent = `Lớp: ${ds.targetClass || '---'}`;
       if (capBadge) {
         const breakdownStr = perCodeSummaries.map(p => `${escapeHTML(p.label)}: ${p.count}`).join(' • ');
-        capBadge.innerHTML = `<i class="fa-solid fa-users mr-1"></i>Tổng cả lớp: ${totalStudents} HS (${breakdownStr})`;
+        capBadge.innerHTML = `<i class="fa-solid fa-users mr-1"></i>Tổng cả lớp: ${fbSeatCount(ds.groupId,totalStudents)} / ${MAX_STUDENTS_PER_SESSION} chỗ (${breakdownStr})`;
+        fbRenderCapacity(ds.groupId);
       }
 
       const allEnded = keys.length > 0 && keys.every(k => ds.rooms[k].status === 'ENDED');
@@ -10622,7 +11215,7 @@
         if (qCode && qCode.trim().length >= 4) return qCode.trim().toUpperCase();
       } catch (e) {}
       const hash = window.location.hash || '';
-      const m = hash.match(/r=([A-Za-z0-9]{4,10})/);
+      const m = hash.match(/r=([A-Za-z0-9]{16})(?:&|$)/);
       return m ? m[1].toUpperCase() : null;
     }
 
@@ -10678,69 +11271,16 @@
     }
 
     function startStudentLobbyWatcher() {
-      const ss = state.studentSession;
-      if (ss.lobbyWatchTimer) clearInterval(ss.lobbyWatchTimer);
-      ss.lobbyWatchTimer = setInterval(() => {
-        if (!ss.inLobby || state.exam.active || ss.roomStatus === 'ENDED') {
-          clearInterval(ss.lobbyWatchTimer);
-          ss.lobbyWatchTimer = null;
-          return;
-        }
-        const localRoom = readRoomStateFromStorage(ss.id);
-        if (localRoom && localRoom.status === 'STARTED' && ss.roomStatus === 'WAITING') {
-          handleStudentIncomingMessage({
-            type: 'START_EXAM',
-            payload: localRoom.payload,
-            startedAt: localRoom.startedAt
-          });
-          return;
-        }
-        sendToTeacherChannel({
-          type: 'LOBBY_PING',
-          name: state.student.name,
-          className: state.student.className
-        });
-      }, 3500 + Math.floor(Math.random() * 1500));
+      // Firebase listeners and backed-up join messages replace periodic P2P lobby polling.
+      fbStudentConnected();
     }
 
-    function scheduleStudentReconnect(reasonText) {
-      const ss = state.studentSession;
-      if (!ss.id || ss.roomStatus === 'ENDED') return;
-      if (ss.reconnectTimer) return;
-      const delays = [2000, 4000, 8000, 15000, 20000];
-      const baseDelay = delays[Math.min(ss.reconnectAttempt, delays.length - 1)];
-      const delay = baseDelay + Math.floor(Math.random() * 2000);
-      ss.reconnectAttempt += 1;
-      ss.connectionState = 'reconnecting';
-      const sec = Math.round(delay / 1000);
-      updateStudentSyncBanner(
-        reasonText || `Connection interrupted for Room #${ss.id}. Auto-reconnecting in ${sec}s...`,
-        'wait'
-      );
-      ss.reconnectTimer = setTimeout(() => {
-        ss.reconnectTimer = null;
-        if (ss.id && ss.roomStatus !== 'ENDED') {
-          initStudentRoomConnection(ss.id, true);
-        }
-      }, delay);
+    function scheduleStudentReconnect() {
+      retryStudentRoomConnection();
     }
 
     function startStudentHeartbeat() {
-      const ss = state.studentSession;
-      if (ss.heartbeatTimer) clearInterval(ss.heartbeatTimer);
-      ss.heartbeatTimer = setInterval(() => {
-        if (!ss.id || ss.roomStatus === 'ENDED') {
-          stopStudentLiveTimers();
-          return;
-        }
-        const isPeerOpen = Boolean(ss.conn && ss.conn.open);
-        if (isPeerOpen) {
-          flushPendingSubmissions(ss.id);
-          if (state.exam.active) sendStudentLiveProgressUpdate({ includeDetailedAnswers: true });
-        } else if (navigator.onLine !== false && !ss.reconnectTimer) {
-          scheduleStudentReconnect(`Syncing with Room #${ss.id}...`);
-        }
-      }, 25000 + Math.floor(Math.random() * 10000));
+      // Firebase owns transport reconnection. Application replay runs in fbConnectStudent.
     }
 
     function attachStudentNetworkListeners() {
@@ -10748,167 +11288,45 @@
       if (ss.networkListenersAttached) return;
       ss.networkListenersAttached = true;
       window.addEventListener('online', () => {
-        if (!ss.id || ss.roomStatus === 'ENDED') return;
-        ss.reconnectAttempt = 0;
-        updateStudentSyncBanner(`Network restored! Reconnecting to Room #${ss.id}...`, 'wait');
-        initStudentRoomConnection(ss.id, true);
+        if (ss.fbClient && ss.fbClient.rejected) return;
+        try { fbApp('student').database().goOnline(); } catch(e) { console.error(e); }
+        if (!ss.fbClient || ss.fbClient.closed) fbConnectStudent(ss.id);
+        else fbStudentConnected();
       });
       window.addEventListener('offline', () => {
-        if (!ss.id) return;
-        ss.connectionState = 'offline';
-        updateStudentSyncBanner(`No internet connection. Your answers are safely auto-saved locally.`, 'err');
+        updateStudentSyncBanner('Mất mạng · đáp án lưu trên thiết bị.', 'err');
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fbStudentConnected();
       });
     }
 
     function initStudentRoomConnection(sessionId, isAutoReconnect) {
       const ss = state.studentSession;
+      if (!/^[A-HJ-NP-Z2-9]{16}$/.test(sessionId)) {
+        ss.id = sessionId; state.studentOnlyMode = true;
+        document.getElementById('setup-mode-switcher').classList.add('hidden');
+        updateStudentSyncBanner('Mã phòng không hợp lệ hoặc thuộc phiên bản cũ.', 'err');
+        return;
+      }
       ss.id = sessionId;
+      ss.studentId = safeGetStorage('EDUSHIELD_SID_' + sessionId);
       attachStudentNetworkListeners();
-
-      if (ss.reconnectTimer) {
-        clearTimeout(ss.reconnectTimer);
-        ss.reconnectTimer = null;
-      }
-
-      if (!ss.studentId) {
-        const savedSid = safeGetStorage(`EDUSHIELD_SID_${sessionId}`);
-        ss.studentId = savedSid || ('STU_' + generateId(8));
-        safeSetStorage(`EDUSHIELD_SID_${sessionId}`, ss.studentId);
-      }
-
       if (!isAutoReconnect) {
         state.studentOnlyMode = true;
-        const switcher = document.getElementById('setup-mode-switcher');
-        if (switcher) switcher.classList.add('hidden');
-        if (!state.exam.active && !state.exam.lastResult) {
-          switchSetupTab('student');
-        }
+        document.getElementById('setup-mode-switcher').classList.add('hidden');
+        switchSetupTab('student');
       }
-
-      ss.connectionState = isAutoReconnect ? 'reconnecting' : 'connecting';
-      updateStudentSyncBanner(
-        isAutoReconnect
-          ? `Reconnecting to Live Exam Room #${sessionId}...`
-          : `Connecting to Live Exam Room #${sessionId}...`,
-        'wait'
-      );
-
-      // Check local storage snapshot first (same browser testing)
-      const localRoom = readRoomStateFromStorage(sessionId);
-      const draft = readExamDraft(sessionId);
-      if (!isAutoReconnect && localRoom && localRoom.payload) {
-        applyTeacherPackageToStudent(localRoom.payload, localRoom.status, localRoom.startedAt);
-      }
-
-      // BroadcastChannel listener
-      if (ss.bc) { try { ss.bc.close(); } catch (e) {} }
-      try {
-        ss.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${sessionId}`);
-        ss.bc.onmessage = (ev) => handleStudentIncomingMessage(ev.data);
-      } catch (e) {}
-
-      // PeerJS Client connection with automatic reconnect on drop
-      if (ss.peer) { try { ss.peer.destroy(); } catch (e) {} }
-      try {
-        if (typeof Peer !== 'undefined') {
-          ss.peer = new Peer(PEER_ICE_CONFIG);
-          ss.peer.on('open', () => {
-            const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
-            const conn = ss.peer.connect(hostPeerId, { reliable: true });
-            ss.conn = conn;
-            conn.on('open', () => {
-              ss.reconnectAttempt = 0;
-              ss.connectionState = 'connected';
-              updateStudentSyncBanner(
-                ss.packageLoaded
-                  ? `Live Room #${sessionId} Connected — Sync active`
-                  : `Connected to Live Room #${sessionId}. Syncing exam...`,
-                'ok'
-              );
-              if (!ss.packageLoaded && !ss.lateEntryMode) requestExamPackageFromTeacher();
-              flushPendingSubmissions(sessionId);
-              restorePendingViolationsFromStorage();
-              flushPendingViolationsImmediate();
-              if (state.exam.active) {
-                sendStudentLiveProgressUpdate({ status: 'IN_EXAM' });
-              } else if (ss.inLobby && state.student.name) {
-                sendToTeacherChannel({
-                  type: 'JOIN_LOBBY',
-                  name: state.student.name,
-                  className: state.student.className
-                });
-              }
-            });
-            conn.on('data', (data) => handleStudentIncomingMessage(data));
-            conn.on('close', () => {
-              if (ss.roomStatus !== 'ENDED') {
-                scheduleStudentReconnect();
-              }
-            });
-            conn.on('error', () => {
-              if (ss.roomStatus !== 'ENDED') {
-                scheduleStudentReconnect(`Connection warning for Room #${sessionId}. Auto-retrying...`);
-              }
-            });
-          });
-          ss.peer.on('disconnected', () => {
-            if (ss.roomStatus !== 'ENDED') {
-              scheduleStudentReconnect();
-            }
-          });
-          ss.peer.on('error', () => {
-            if (ss.roomStatus !== 'ENDED') {
-              scheduleStudentReconnect(`Cannot reach Room #${sessionId} yet. Auto-retrying...`);
-            }
-          });
-        }
-      } catch (e) {}
-
-      startStudentHeartbeat();
-
-      if (!ss.packageLoaded) {
-        requestExamPackageFromTeacher();
-        if (ss.fetchRetryTimer) clearInterval(ss.fetchRetryTimer);
-        ss.fetchRetryTimer = setInterval(() => {
-          if (ss.packageLoaded || ss.roomStatus === 'ENDED' || ss.lateEntryMode) {
-            clearInterval(ss.fetchRetryTimer);
-            ss.fetchRetryTimer = null;
-            return;
-          }
-          requestExamPackageFromTeacher();
-        }, 2800);
-      }
-
-      // If student reloaded while auto-locked by cheat, immediately show PIN unlock card
-      if (!isAutoReconnect && draft && draft.lockedByCheat) {
-        state.student = draft.student || state.student;
-        state.exam.violations = Number(draft.violations) || (state.config.maxViolations || 3);
-        state.exam.unlockCount = Number(draft.unlockCount) || 0;
-        state.exam.lockThreshold = Number(draft.lockThreshold) || (state.config.maxViolations || 3);
-        showStudentBlockedScreen(
-          'Exam Auto-Locked Due to Violations',
-          'Your previous exam attempt was locked for exceeding the anti-cheat limit. Ask your teacher for the 6-digit Recovery PIN to unlock and preserve all saved answers.',
-          true
-        );
-        sendToTeacherChannel({
-          type: 'HELLO_LOCKED_STUDENT',
-          sessionId,
-          studentId: ss.studentId,
-          name: state.student.name,
-          className: state.student.className,
-          violations: state.exam.violations,
-          unlockCount: state.exam.unlockCount,
-          lockThreshold: state.exam.lockThreshold
-        });
-      }
+      updateStudentSyncBanner('Đang kết nối Firebase · phòng #' + sessionId, 'wait');
+      fbConnectStudent(sessionId);
     }
 
     function retryStudentRoomConnection() {
-      if (state.studentSession.id) {
-        state.studentSession.reconnectAttempt = 0;
-        initStudentRoomConnection(state.studentSession.id, true);
-        showToast('Reconnecting to teacher room...', 'info');
-      }
+      const ss = state.studentSession;
+      if (!ss.id || (ss.fbClient && ss.fbClient.rejected)) return;
+      try { fbApp('student').database().goOnline(); } catch(e) { fbError(e); return; }
+      if (!ss.fbClient || ss.fbClient.closed) initStudentRoomConnection(ss.id, true);
+      else fbStudentConnected();
     }
 
     function requestExamPackageFromTeacher() {
@@ -10925,28 +11343,25 @@
     }
 
     function sendToTeacherChannel(msg) {
-      const ss = state.studentSession;
-      const packet = { ...msg, sessionId: ss.id, studentId: ss.studentId };
-      if (ss.conn && ss.conn.open) {
-        try { ss.conn.send(packet); } catch (e) {}
-      }
-      if (ss.bc) {
-        try { ss.bc.postMessage(packet); } catch (e) {}
-      }
+      return fbStudentSend(msg);
     }
 
     function queuePendingSubmission(sessionId, payload) {
-      safeSetStorage(`EDUSHIELD_PENDING_SUB_${sessionId}`, JSON.stringify(payload));
+      payload.submissionId = payload.submissionId || fbRandomId();
+      const key = 'EDUSHIELD_PENDING_SUB_' + sessionId;
+      const prior = safeGetStorage(key);
+      if (prior) {
+        try { Object.assign(payload, JSON.parse(prior)); } catch (_) {}
+      }
+      safeSetStorage(key, JSON.stringify(payload));
+      if (!safeGetStorage(key)) showToast('Không thể lưu bài nộp cục bộ. Không đóng trang!', 'error');
     }
 
     function flushPendingSubmissions(sessionId) {
-      const key = `EDUSHIELD_PENDING_SUB_${sessionId}`;
-      const raw = safeGetStorage(key);
+      const raw = safeGetStorage('EDUSHIELD_PENDING_SUB_' + sessionId);
       if (!raw) return;
-      try {
-        sendToTeacherChannel(JSON.parse(raw));
-        safeRemoveStorage(key);
-      } catch (e) {}
+      try { sendToTeacherChannel(JSON.parse(raw)); }
+      catch(e) { console.error('Submission replay', e); }
     }
 
     function applyTeacherPackageToStudent(payload, roomStatus, startedAt) {
@@ -10992,7 +11407,22 @@
       if (msg.targetStudentId && msg.targetStudentId !== ss.studentId) return;
 
       if (msg.type === 'SUBMISSION_ACK') {
-        if (ss.id) safeRemoveStorage(`EDUSHIELD_PENDING_SUB_${ss.id}`);
+        const key = `EDUSHIELD_PENDING_SUB_${ss.id}`;
+        const pending = safeGetStorage(key);
+        if (pending) {
+          try {
+            if (!msg.submissionId || JSON.parse(pending).submissionId !== msg.submissionId) return;
+            safeRemoveStorage(key);
+          } catch (_) { return; }
+        }
+        if (state.exam.lastResult && msg.grade && Number.isFinite(msg.grade.score10)) {
+          Object.assign(state.exam.lastResult,msg.grade,{gradePending:false});
+          document.getElementById('res-score-10').textContent = msg.grade.score10.toFixed(2);
+          document.getElementById('res-points-raw').textContent = msg.grade.earnedPoints.toFixed(2) + ' / ' + msg.grade.maxPoints.toFixed(2) + ' pts';
+          safeSetStorage('EDUSHIELD_LAST_RESULT_' + ss.id,JSON.stringify(state.exam.lastResult));
+        }
+        const status = document.getElementById('fb-result-sync');
+        if (status) status.textContent = 'Đã xác nhận bài nộp từ máy giáo viên.';
         updateStudentSyncBanner(`Submission confirmed by Teacher for Room #${ss.id}`, 'ok');
         return;
       }
@@ -11014,17 +11444,20 @@
       }
 
       if (msg.type === 'ROOM_FULL') {
+        if (ss.fbClient) {ss.fbClient.hasMember=true;ss.fbClient.rejected=true;}
+        safeRemoveStorage(`EDUSHIELD_LOBBY_${ss.id}`);
         if (ss.fetchRetryTimer) { clearInterval(ss.fetchRetryTimer); ss.fetchRetryTimer = null; }
         ss.inLobby = false;
         showStudentBlockedScreen(
-          'Exam Room Full (200/200 Students)',
-          msg.reason || 'This exam session has reached its maximum capacity of 200 students.',
+          'Không thể tham gia ca thi',
+          msg.reason || 'Ca thi đã đủ 90 học sinh hoặc bạn đã đăng ký mã đề khác.',
           false
         );
         return;
       }
 
       if (msg.type === 'START_EXAM') {
+        if (ss.roomStatus === 'ENDED' || state.exam.lastResult) return;
         ss.roomStatus = 'STARTED';
         if (msg.payload && !ss.packageLoaded) {
           applyTeacherPackageToStudent(msg.payload, 'WAITING', msg.startedAt);
@@ -11103,6 +11536,7 @@
       }
 
       if (msg.type === 'LATE_ENTRY_APPROVED') {
+        if (ss.roomStatus === 'ENDED' || state.exam.lastResult) return;
         ss.lateEntryMode = false;
         ss.inLobby = false;
         safeRemoveStorage(`${STORAGE_STUDENT_LOBBY_PREFIX}${ss.id}`);
@@ -11236,6 +11670,10 @@
 
       // Live Room Mode -> Join Waiting Lobby (Direct teacher approval if started, no PIN needed)
       if (state.studentSession.id) {
+        const c = state.studentSession.fbClient;
+        if (!c || !c.ready || !c.connected || !c.uid) {
+          showToast('Chưa kết nối được phòng Firebase. Vui lòng chờ kết nối trước khi tham gia.', 'warning'); return;
+        }
         if (state.studentSession.roomStatus === 'ENDED') {
           showStudentBlockedScreen('Exam Session Ended', 'This exam session has already ended.', false);
           return;
@@ -11305,10 +11743,12 @@
         const preparedQs = qs.map(q => {
           const item = { ...q, globalIdx: globalIdx++ };
           if (item.type === 'mcq') {
-            const indexedOpts = (item.options || []).map((text, idx) => ({ text, isCorrect: idx === item.correctIdx }));
+            const indexedOpts = (item.options || []).map((text, idx) => ({ text, originalIndex: idx, isCorrect: idx === item.correctIdx }));
             const finalOpts = shouldShuffleOpt ? shuffleArray(indexedOpts) : indexedOpts;
             item.options = finalOpts.map(o => o.text);
-            item.correctIdx = finalOpts.findIndex(o => o.isCorrect);
+            item.originalOptionIndexes = finalOpts.map(o => o.originalIndex);
+            if (!item.answerHash) item.correctIdx = finalOpts.findIndex(o => o.isCorrect);
+            else delete item.correctIdx;
           }
           return item;
         });
@@ -11423,7 +11863,7 @@
       document.getElementById('exam-header-student').textContent = `Candidate: ${state.student.name} • Class: ${state.student.className}`;
       updateViolationBadgeUI();
       if (state.studentSession.id) {
-        const isLive = Boolean(state.studentSession.conn && state.studentSession.conn.open);
+        const isLive = Boolean(state.studentSession.fbClient && state.studentSession.fbClient.connected);
         updateExamLiveSyncPill(isLive ? 'ok' : 'wait', isLive ? 'Live' : 'Syncing...');
       } else {
         updateExamLiveSyncPill('ok', '');
@@ -11523,23 +11963,20 @@
       return { score10, earnedPoints, maxPoints, correct, total, sectionBreakdown, detailedAnswers };
     }
 
+    function fbRawAnswers() {
+      return state.exam.flatQuestions.map(q => {
+        const answer = state.exam.answers[q.globalIdx];
+        return { id:q.id, answer:q.type === 'mcq' && q.originalOptionIndexes && Number.isInteger(answer)
+          ? q.originalOptionIndexes[answer] : (answer === undefined ? null : answer) };
+      });
+    }
+
     function sendStudentLiveProgressUpdate(extraFields) {
       if (!state.studentSession.id) return;
       const extra = { ...(extraFields || {}) };
       const includeDetails = Boolean(extra.includeDetailedAnswers);
       delete extra.includeDetailedAnswers;
       const prog = buildStudentProgressSnapshot();
-      const fullGrade = computeCurrentExamGrading();
-      const liveGrade = includeDetails
-        ? fullGrade
-        : {
-            score10: fullGrade.score10,
-            earnedPoints: fullGrade.earnedPoints,
-            maxPoints: fullGrade.maxPoints,
-            correct: fullGrade.correct,
-            total: fullGrade.total,
-            sectionBreakdown: fullGrade.sectionBreakdown
-          };
       sendToTeacherChannel({
         type: 'STUDENT_UPDATE',
         name: state.student.name,
@@ -11553,7 +11990,7 @@
         currentSectionIdx: prog.currentSectionIdx,
         currentSectionTitle: prog.currentSectionTitle,
         sectionProgress: prog.sectionProgress,
-        liveGrade,
+        rawAnswers: fbRawAnswers(),
         logs: state.exam.logs.slice(0, 30),
         ...extra
       });
@@ -11561,11 +11998,11 @@
 
     function scheduleStudentProgressPing() {
       if (!state.studentSession.id) return;
-      if (state.exam.progressPingTimer) clearTimeout(state.exam.progressPingTimer);
+      if (state.exam.progressPingTimer) return;
       state.exam.progressPingTimer = setTimeout(() => {
         state.exam.progressPingTimer = null;
         if (state.exam.active) sendStudentLiveProgressUpdate();
-      }, 1600 + Math.floor(Math.random() * 600));
+      }, 350);
     }
 
     function startExamCountdown() {
@@ -12539,6 +12976,8 @@
       }
       if (isCheatedLock) {
         saveExamDraft({ inProgress: false, lockedByCheat: true });
+      } else if (state.studentSession.id) {
+        saveExamDraft({ inProgress:false, lockedByCheat:false, submitted:true });
       } else {
         clearExamDraft(state.studentSession.id);
       }
@@ -12571,6 +13010,7 @@
           submittedAt,
           sectionBreakdown,
           detailedAnswers,
+          rawAnswers: fbRawAnswers(),
           logs: logsSnapshot
         };
         if (!isCheatedLock) {
@@ -12619,6 +13059,10 @@
         detailedAnswers,
         logs: logsSnapshot
       };
+      if (state.studentSession.id) {
+        resultObj.gradePending = !state.exam.answerRevealReceived;
+        if (!isCheatedLock) safeSetStorage('EDUSHIELD_LAST_RESULT_' + state.studentSession.id,JSON.stringify(resultObj));
+      }
       state.exam.lastResult = resultObj;
       renderResultView(resultObj);
     }
@@ -12657,6 +13101,7 @@
     function unlockResultDetailedReviewNow(toastMsg) {
       const res = state.exam.lastResult;
       if (!res) return;
+      if (state.studentSession.id && !state.exam.answerRevealReceived) { requestAnswerRevealIfEligible(); return; }
       if (state.exam.reviewUnlockTimerInterval) {
         clearInterval(state.exam.reviewUnlockTimerInterval);
         state.exam.reviewUnlockTimerInterval = null;
@@ -12694,8 +13139,8 @@
       document.getElementById('res-exam-title').textContent = state.config.title;
       document.getElementById('res-student-meta').textContent = `Candidate: ${state.student.name} • Class: ${state.student.className}`;
       document.getElementById('res-finish-reason').textContent = res.reason;
-      document.getElementById('res-score-10').textContent = res.score10.toFixed(2);
-      document.getElementById('res-points-raw').textContent = `${res.earnedPoints.toFixed(2)} / ${res.maxPoints.toFixed(2)} pts`;
+      document.getElementById('res-score-10').textContent = res.gradePending ? '...' : res.score10.toFixed(2);
+      document.getElementById('res-points-raw').textContent = res.gradePending ? 'Đang chờ chấm điểm' : `${res.earnedPoints.toFixed(2)} / ${res.maxPoints.toFixed(2)} pts`;
       document.getElementById('res-time-spent').textContent = formatDuration(res.timeSpentSec);
       document.getElementById('res-violation-count').textContent = String(state.exam.violations);
       document.getElementById('res-submitted-at').textContent = res.submittedAt;
@@ -12703,10 +13148,8 @@
       const isSessionEndedByTeacher = state.studentSession.roomStatus === 'ENDED';
       const remainUntilUnlock = Math.floor((state.exam.examEndTimestamp - Date.now()) / 1000);
       const shouldLockReview = Boolean(
-        state.config.lockReviewUntilEnd &&
-        !state.isTeacherPreviewingStudent &&
-        !isSessionEndedByTeacher &&
-        remainUntilUnlock > 2
+        (state.studentSession.id && !state.exam.answerRevealReceived) ||
+        (state.config.lockReviewUntilEnd && !state.isTeacherPreviewingStudent && !isSessionEndedByTeacher && remainUntilUnlock > 2)
       );
 
       document.getElementById('res-correct-count').textContent = shouldLockReview ? 'Locked' : `${res.correct}/${res.total}`;
@@ -12722,6 +13165,7 @@
         state.exam.reviewUnlockTimerInterval = setInterval(() => {
           const left = Math.floor((state.exam.examEndTimestamp - Date.now()) / 1000);
           if (left <= 0 || state.studentSession.roomStatus === 'ENDED') {
+            if (state.studentSession.id && !state.exam.answerRevealReceived) { requestAnswerRevealIfEligible(); return; }
             unlockResultDetailedReviewNow(
               state.studentSession.roomStatus === 'ENDED'
                 ? 'Teacher has ended the exam early — Detailed answers are now unlocked!'
@@ -12735,6 +13179,15 @@
         unlockResultDetailedReviewNow('');
       }
 
+      if (state.studentSession.id) {
+        let note = document.getElementById('fb-result-sync');
+        if (!note) {
+          note = document.createElement('p'); note.id='fb-result-sync'; note.className='text-sm font-semibold mt-2'; note.setAttribute('role','status');
+          document.getElementById('res-score-10').parentElement.after(note);
+        }
+        note.textContent = safeGetStorage('EDUSHIELD_PENDING_SUB_' + state.studentSession.id)
+          ? 'Bài nộp đang chờ xác nhận; vui lòng giữ trang mở.' : (res.gradePending ? 'Chờ giáo viên chấm điểm.' : 'Kết quả đã cập nhật.');
+      }
       const logEl = document.getElementById('res-proctor-log');
       logEl.innerHTML = (res.logs || []).length
         ? res.logs.map(l => `<div class="px-3 py-1.5 rounded-lg ${l.level === 'error' ? 'bg-[#FAF6EE] text-rose-700 font-bold' : 'bg-slate-50 text-slate-600'}">[${escapeHTML(l.time)}] ${escapeHTML(l.message)}</div>`).join('')
@@ -12820,7 +13273,7 @@
 
     function persistActiveTeacherSession() {
       const ts = state.teacherSession;
-      if (!ts || !ts.id || ts.status === 'IDLE' || ts.status === 'ENDED') {
+      if (!ts || !ts.id || ts.status === 'IDLE') {
         safeRemoveStorage(STORAGE_ACTIVE_TEACHER_SESSION_KEY);
         return;
       }
@@ -12853,10 +13306,7 @@
       }
       const keys = getParallelSlotKeys();
       const allEnded = keys.length > 0 && keys.every(k => ds.rooms[k] && ds.rooms[k].status === 'ENDED');
-      if (allEnded) {
-        safeRemoveStorage(STORAGE_ACTIVE_DUAL_SESSION_KEY);
-        return;
-      }
+      
       const serializedRooms = {};
       keys.forEach(slot => {
         const r = ds.rooms[slot];
@@ -12901,59 +13351,7 @@
     }
 
     function attachSingleTeacherChannels(sessionId) {
-      const ts = state.teacherSession;
-      if (ts.bc) { try { ts.bc.close(); } catch (e) {} }
-      if (ts.peer) { try { ts.peer.destroy(); } catch (e) {} }
-
-      try {
-        ts.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${sessionId}`);
-        ts.bc.onmessage = (ev) => handleTeacherIncomingMessage(ev.data, null);
-      } catch (e) {}
-
-      const peerStatusEl = document.getElementById('teacher-peer-status');
-      const connectPeer = (retryCount) => {
-        if (typeof Peer === 'undefined') return;
-        try {
-          const hostPeerId = `edushield-lvg2-${sessionId.toLowerCase()}`;
-          ts.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
-          ts.peer.on('open', () => {
-            if (peerStatusEl) {
-              peerStatusEl.innerHTML = '<i class="fa-solid fa-signal text-emerald-600"></i> Kênh trực tuyến PeerJS đã khôi phục (tối đa 200 HS)';
-            }
-          });
-          ts.peer.on('connection', (conn) => {
-            let boundStudentId = null;
-            conn.on('data', (data) => {
-              if (data && data.studentId) {
-                boundStudentId = data.studentId;
-                const oldConn = ts.conns[boundStudentId];
-                if (oldConn && oldConn !== conn && !oldConn.open) {
-                  try { oldConn.close(); } catch (e) {}
-                }
-                ts.conns[boundStudentId] = conn;
-              }
-              handleTeacherIncomingMessage(data, conn);
-            });
-            const cleanupConn = () => {
-              if (boundStudentId && ts.conns[boundStudentId] === conn) {
-                delete ts.conns[boundStudentId];
-              }
-            };
-            conn.on('close', cleanupConn);
-            conn.on('error', cleanupConn);
-          });
-          ts.peer.on('error', (err) => {
-            if (err && err.type === 'unavailable-id' && retryCount < 6) {
-              setTimeout(() => connectPeer(retryCount + 1), 1500);
-              return;
-            }
-            if (peerStatusEl) {
-              peerStatusEl.innerHTML = '<i class="fa-solid fa-wifi text-amber-600"></i> Đang chạy chế độ nội bộ (BroadcastChannel)';
-            }
-          });
-        } catch (e) {}
-      };
-      connectPeer(0);
+      return fbRestoreHost(state.teacherSession, null);
     }
 
     function resumeSingleTeacherClock() {
@@ -12967,7 +13365,7 @@
           clearInterval(ts.clockInterval);
           ts.clockInterval = null;
           ts.status = 'ENDED';
-          clearPersistedTeacherSession();
+          persistActiveTeacherSession();
           const revealMap = buildAnswerRevealMap(state.config.sections);
           writeRoomStateToStorage(ts.id, {
             status: 'ENDED',
@@ -13007,7 +13405,7 @@
       if (!raw) return false;
       try {
         const saved = JSON.parse(raw);
-        if (!saved || !saved.id || (saved.status !== 'WAITING' && saved.status !== 'STARTED')) {
+        if (!saved || !saved.id || !['WAITING','STARTED','ENDED'].includes(saved.status)) {
           clearPersistedTeacherSession();
           return false;
         }
@@ -13015,25 +13413,10 @@
           state.config = saved.configSnapshot;
           state.currentExamId = state.config.id || state.currentExamId;
         }
-        if (saved.status === 'STARTED' && saved.startedAt) {
-          const endMs = saved.startedAt + (state.config.durationMinutes || 45) * 60 * 1000;
-          if (Date.now() >= endMs) {
-            finalizeIncompleteStudentsInRoster(saved.roster, saved.startedAt, state.config.sections);
-            state.teacherSession.id = saved.id;
-            state.teacherSession.targetClass = saved.targetClass;
-            state.teacherSession.status = 'ENDED';
-            state.teacherSession.createdAt = saved.createdAt;
-            state.teacherSession.startedAt = saved.startedAt;
-            state.teacherSession.roster = saved.roster || {};
-            writeRoomStateToStorage(saved.id, {
-              status: 'ENDED',
-              startedAt: saved.startedAt,
-              targetClass: saved.targetClass
-            });
-            syncTeacherSessionToArchive();
-            clearPersistedTeacherSession();
-            return false;
-          }
+        if (saved.status === 'STARTED' && saved.startedAt &&
+            Date.now() >= saved.startedAt + (state.config.durationMinutes || 45) * 60000) {
+          finalizeIncompleteStudentsInRoster(saved.roster, saved.startedAt, state.config.sections);
+          saved.status = 'ENDED';
         }
 
         const ts = state.teacherSession;
@@ -13120,8 +13503,8 @@
             ...sr,
             colorIdx: typeof sr.colorIdx === 'number' ? sr.colorIdx : idx,
             conns: {},
-            bc: null,
-            peer: null
+
+
           };
           // If this slot's time already expired while page was closed/refreshed, finalize it
           if (roomObj.status === 'STARTED' && roomObj.startedAt) {
@@ -13141,13 +13524,6 @@
         });
 
         const allEndedAfterCheck = ds.slotOrder.every(k => !ds.rooms[k] || ds.rooms[k].status === 'ENDED');
-        if (allEndedAfterCheck) {
-          ds.slotOrder.forEach(slot => syncDualRoomToArchive(slot));
-          ds.active = false;
-          clearPersistedDualSession();
-          return false;
-        }
-
         const baseUrl = computePublicBaseUrl();
         switchSetupTab('teacher');
         switchTeacherSubTab('live');
@@ -13167,52 +13543,7 @@
             payload: buildDualExamPayload(slot)
           });
 
-          try {
-            room.bc = new BroadcastChannel(`EDUSHIELD_LIVE_${room.id}`);
-            room.bc.onmessage = (ev) => handleDualIncomingMessage(slot, ev.data, null);
-          } catch (e) {}
-
-          const connectDualPeer = (retryCount) => {
-            if (typeof Peer === 'undefined') return;
-            try {
-              const hostPeerId = `edushield-lvg2-${room.id.toLowerCase()}`;
-              room.peer = new Peer(hostPeerId, PEER_ICE_CONFIG);
-              room.peer.on('open', () => {
-                const el = document.getElementById(`dual-${slot}-peer-status`);
-                if (el) el.innerHTML = '<i class="fa-solid fa-signal text-emerald-300"></i> PeerJS đã khôi phục';
-              });
-              room.peer.on('connection', (conn) => {
-                let boundStudentId = null;
-                conn.on('data', (data) => {
-                  if (data && data.studentId) {
-                    boundStudentId = data.studentId;
-                    const oldConn = room.conns[boundStudentId];
-                    if (oldConn && oldConn !== conn && !oldConn.open) {
-                      try { oldConn.close(); } catch (e) {}
-                    }
-                    room.conns[boundStudentId] = conn;
-                  }
-                  handleDualIncomingMessage(slot, data, conn);
-                });
-                const cleanupConn = () => {
-                  if (boundStudentId && room.conns[boundStudentId] === conn) {
-                    delete room.conns[boundStudentId];
-                  }
-                };
-                conn.on('close', cleanupConn);
-                conn.on('error', cleanupConn);
-              });
-              room.peer.on('error', (err) => {
-                if (err && err.type === 'unavailable-id' && retryCount < 6) {
-                  setTimeout(() => connectDualPeer(retryCount + 1), 1500);
-                  return;
-                }
-                const el = document.getElementById(`dual-${slot}-peer-status`);
-                if (el) el.innerHTML = '<i class="fa-solid fa-wifi text-amber-300"></i> Chế độ nội bộ';
-              });
-            } catch (e) {}
-          };
-          connectDualPeer(0);
+          fbRestoreHost(room, slot);
 
           const shortLink = `${baseUrl}?r=${room.id}`;
           const linkInp = document.getElementById(`dual-${slot}-short-link`);
@@ -13252,7 +13583,35 @@
     function restoreActiveStudentDraftIfAny(roomCode) {
       if (state.exam.active) return true;
       const draft = readExamDraft(roomCode || null);
-      if (!draft || !draft.inProgress || draft.lockedByCheat) return false;
+      if (!draft) return false;
+      if (roomCode && draft.submitted) {
+        const raw = safeGetStorage('EDUSHIELD_LAST_RESULT_' + roomCode);
+        const pending = safeGetStorage('EDUSHIELD_PENDING_SUB_' + roomCode);
+        if (raw || pending) {
+          const result = raw ? JSON.parse(raw) : {...JSON.parse(pending),reason:'Bài nộp đang chờ xác nhận',isCheatedLock:false,gradePending:true};
+          Object.assign(state.config,draft.configSnapshot||{});
+          state.student = draft.student || state.student;
+          state.exam.preparedSections = draft.preparedSections || [];
+          state.exam.flatQuestions = rebuildFlatQuestionsFromSections(state.exam.preparedSections);
+          state.exam.answers = draft.answers || {};
+          state.exam.violations = draft.violations || 0;
+          state.exam.examEndTimestamp = draft.examEndTimestamp || 0;
+          state.exam.startedTimestamp = draft.startedTimestamp || 0;
+          state.exam.lastResult = result; renderResultView(result); return true;
+        }
+        // A saved immutable submission can be restored even if the view was interrupted.
+        draft.inProgress = true;
+      }
+      if (draft.lockedByCheat && roomCode) {
+        state.student = draft.student || state.student;
+        Object.assign(state.config,draft.configSnapshot||{});
+        state.exam.violations = draft.violations || 0;
+        state.exam.unlockCount = draft.unlockCount || 0;
+        state.exam.lockThreshold = draft.lockThreshold || state.config.maxViolations;
+        showStudentBlockedScreen('Exam Auto-Locked Due to Violations','Ask your teacher for a Recovery PIN. Your answers have been saved.',true);
+        return true;
+      }
+      if (!draft.inProgress) return false;
       if (!Array.isArray(draft.preparedSections) || !draft.preparedSections.length) return false;
 
       if (draft.configSnapshot) {
